@@ -8,17 +8,20 @@ button{background:#243557;border:none;border-radius:12px;color:white;font:bold 1
 
 #grid{overflow:hidden;touch-action:none;user-select:none}#grid button{cursor:grab}#grid.dragging button{cursor:grabbing}#grid span{display:block;position:relative;pointer-events:none}#grid button{min-width:0;min-height:0}
 details{margin:12px auto;color:#c3d6ee;font-size:14px;line-height:1.8}summary{cursor:pointer;color:#71e5d1}#msg{min-height:22px}
+button:disabled{opacity:.45;cursor:default;box-shadow:none}
 </style>
 <h1>星砂矿场</h1><p>拖动宝石后松开，或依次点击两颗相邻宝石</p>
 <div id=stats></div><div id=grid></div><div id=msg></div>
-<button onclick="start(Date.now()>>>0)">新局</button> <button onclick="hint()">提示</button> <button onclick="undo()">撤销</button>
+<button onclick="start(Date.now()>>>0)">新局</button> <button onclick="hint()">提示</button> <button id="undoBtn" onclick="undo()">撤销</button> <button id="redoBtn" onclick="redo()">重做</button>
 
-<details><summary>特殊图形与加分规则</summary>按住宝石自由拖动，松开时检查落点。也可依次点击两格，再点选中格可取消。<br>同色宝石横竖三连或组成以下图形即可消除，图形可旋转。<br>2×2 实心小环 +20　·　3×3 空心大环 +80<br>L 形或 T 形由两条三连组成，共五颗，额外 +40。<br>每轮每颗得 10 × 轮次分。每个连通区域只加最高一项奖励，重叠格只消一次。大环中心须为异色，中心不随环消除。</details>
+<details><summary>特殊图形与加分规则</summary>按住宝石自由拖动，松开时检查落点。也可依次点击两格，再点选中格可取消。<br>撤销后可连续重做，走出新的有效步或开始新局后重做记录清空。<br>同色宝石横竖三连或组成以下图形即可消除，图形可旋转。<br>2×2 实心小环 +20　·　3×3 空心大环 +80<br>L 形或 T 形由两条三连组成，共五颗，额外 +40。<br>每轮每颗得 10 × 轮次分。每个连通区域只加最高一项奖励，重叠格只消一次。大环中心须为异色，中心不随环消除。</details>
 <script src=game.js></script><script>
 let g,busy=false,selected=null,drag=null
 function show(t,a=g.b.flat(),marks=[],s=g.score){
  selected=null
  stats.innerHTML='得分　<b>'+s+' / 1000</b>　　 剩余　<b>'+g.left+' 步</b>'
+ document.getElementById("undoBtn").disabled=!g.history.length
+ document.getElementById("redoBtn").disabled=!g.future.length
  grid.replaceChildren()
  a.forEach((v,i)=>{let el=document.createElement('button');let item=document.createElement('span');el.append(item);item.textContent='◆●▲✦⬢■'[v];el.style.color=['#ff7894','#60e4de','#ffd067','#bc96ff','#90df78','#6cbaff'][v];el.title=(1+(i>>3))+' 行 '+(1+i%8)+' 列';if(marks.includes(i))el.className='on';grid.append(el)})
  msg.textContent=t
@@ -26,6 +29,10 @@ function show(t,a=g.b.flat(),marks=[],s=g.score){
 function start(seed){if(!drag&&!busy){g=new Game(seed);show('目标是在 20 步内获得 1000 分')}}
 function hint(){if(!drag&&!busy&&g.left&&g.score<1000){show('拖到另一个白框后松开，或依次点击两个白框',g.b.flat(),g.hint())}}
 function undo(){if(!drag&&!busy){let n=g.history.length;g.undo();show(n?'已还原上一步':'暂无可撤销操作')}}
+function redo(){
+ if(drag||busy||!g.redo())return
+ show(g.score>=1000?"已重做，达成目标！":!g.left?"已重做，步数用尽":"已重做上一步")
+}
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const gem=i=>grid.children[i].firstChild
 function slide(a,b,back=false){
@@ -166,5 +173,6 @@ async function pick(j,i,d=null){
 }
 start(2)
 </script>
+
 
 

@@ -1,6 +1,6 @@
 class Game {
  constructor(seed=42){
-  this.seed=seed;this.history=[];this.score=0;this.left=20;this.log=[];this.resetBoard()
+  this.seed=seed;this.history=[];this.future=[];this.score=0;this.left=20;this.log=[];this.resetBoard()
  }
  draw(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed%6}
  resetBoard(){
@@ -75,14 +75,25 @@ class Game {
  while(w>=0)this.b[w--][c]=this.draw()
  }
  }
- undo(){if(this.history.length)Object.assign(this,this.history.pop())}
+ snapshot(){
+  return {b:structuredClone(this.b),score:this.score,left:this.left,seed:this.seed,log:this.log.slice()}
+ }
+ // 撤销和重做沿相反方向转移快照，避免重新计算补位。
+ restore(from,to){
+  if(!from.length)return false
+  to.push(this.snapshot())
+  Object.assign(this,from.pop())
+  return true
+ }
+ undo(){return this.restore(this.history,this.future)}
+ redo(){return this.restore(this.future,this.history)}
  move(i,j){
  if(!this.left||this.score>=1000||![i,j].every(x=>Number.isInteger(x)&&x>=0&&x<64)||Math.abs((i>>3)-(j>>3))+Math.abs(i%8-j%8)!=1)return []
- let old={b:structuredClone(this.b),score:this.score,left:this.left,seed:this.seed,log:this.log.slice()}
+ let old=this.snapshot()
  this.swap(i,j)
  let groups=this.special(),q=this.scan(groups)
  if(!q.length){this.swap(i,j);return []}
- this.history.push(old);this.left--
+ this.future.length=0;this.history.push(old);this.left--
  let frames=[]
  while(q.length){
  let k=frames.length+1,bonus=groups.reduce((s,x)=>s+x.bonus,0),points=k*q.length*10+bonus
@@ -99,4 +110,5 @@ class Game {
  }
 }
 if(typeof module!='undefined')module.exports=Game
+
 

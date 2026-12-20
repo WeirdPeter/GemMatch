@@ -5,3 +5,4 @@ PASS cross: 5 unique cells
 PASS 100 seeds x 4 edge moves
 PASS rings, L and T in four orientations
 PASS small ring exchange and bonus
+PASS multiple undo/redo, invalid move and new branch
