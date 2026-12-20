@@ -10,18 +10,55 @@ class Game {
  let x; do{x=this.draw()}while((c>=2&&this.b[r][c-1]==x&&this.b[r][c-2]==x)||(r>=2&&this.b[r-1][c]==x&&this.b[r-2][c]==x))
  this.b[r][c]=x
  }
- }while(!this.hint())
+ }while(this.scan().length||!this.hint())
  }
  get(i){return this.b[i>>3][i%8]}
  put(i,x){this.b[i>>3][i%8]=x}
  swap(i,j){let x=this.get(i);this.put(i,this.get(j));this.put(j,x)}
  // 每个三格窗口只读棋盘，交点由 Set 去重
- scan(){
+ // 四邻接 BFS，按连通分量检查旋转后的模板。每个分量只奖最高一级。
+ special(){
+ const seen=new Set(),groups=[]
+ for(let i=0;i<64;i++){
+ if(seen.has(i)||this.get(i)==null)continue
+ let cells=[i];seen.add(i)
+ for(let h=0;h<cells.length;h++){
+ let a=cells[h]
+ for(let j of [a-8,a+8,a-1,a+1]){
+ if(j<0||j>=64||seen.has(j)||Math.abs(j%8-a%8)>1||this.get(j)!==this.get(i))continue
+ seen.add(j);cells.push(j)
+ }
+ }
+ if(cells.length<4)continue
+ const region=new Set(cells),hits=new Set(),names=new Set()
+ let bonus=0
+ for(let a of cells){
+ const has=(r,c)=>r>=0&&r<8&&c>=0&&c<8&&region.has(r*8+c)
+ const r=a>>3,c=a%8
+ function check(name,value,offsets){
+ if(!offsets.every(([y,x])=>has(r+y,c+x)))return
+ names.add(name);bonus=Math.max(value,bonus)
+ for(let [y,x] of offsets)hits.add(a+8*y+x)
+ }
+ check('小环',20,[[0,0],[0,1],[1,0],[1,1]])
+ if(!has(r+1,c+1))check('大环',80,[[0,0],[0,1],[0,2],[1,0],[1,2],[2,0],[2,1],[2,2]])
+ for(let [y,x] of [[1,0],[0,1],[-1,0],[0,-1]]){
+ let arm=[[0,0],[y,x],[2*y,2*x],[-x,y]]
+ check('L 形',40,[...arm,[-2*x,2*y]])
+ check('T 形',40,[...arm,[x,-y]])
+ }
+ }
+ if(bonus)groups.push({name:names.has('大环')?'大环':[...names].join(' / '),bonus,hits:[...hits]})
+ }
+ return groups
+ }
+ scan(groups=this.special()){
  let s=new Set()
  for(let i=0;i<64;i++)for(let d of [1,8]){
  if(d==1?i%8>5:i>=48)continue
  if(this.get(i)==this.get(i+d)&&this.get(i)==this.get(i+2*d))s.add(i).add(i+d).add(i+2*d)
  }
+ for(let group of groups)for(let a of group.hits)s.add(a)
  return [...s]
  }
  hint(){
@@ -43,18 +80,18 @@ class Game {
  if(!this.left||this.score>=1000||![i,j].every(x=>Number.isInteger(x)&&x>=0&&x<64)||Math.abs((i>>3)-(j>>3))+Math.abs(i%8-j%8)!=1)return []
  let old={b:structuredClone(this.b),score:this.score,left:this.left,seed:this.seed,log:this.log.slice()}
  this.swap(i,j)
- let q=this.scan()
+ let groups=this.special(),q=this.scan(groups)
  if(!q.length){this.swap(i,j);return []}
  this.history.push(old);this.left--
  let frames=[]
  while(q.length){
- let k=frames.length+1,points=k*q.length*10
+ let k=frames.length+1,bonus=groups.reduce((s,x)=>s+x.bonus,0),points=k*q.length*10+bonus
  this.score+=points
- frames.push({board:this.b.flat(),q,points,score:this.score})
+ frames.push({board:this.b.flat(),q,points,groups,bonus,score:this.score})
  this.log.push([i,j,k,q.length,points])
  // 队首下标向后推进，清空整批后才允许下落
  for(let h=0;h<q.length;h++)this.put(q[h],null)
- this.fall();q=this.scan()
+ this.fall();frames.at(-1).after=this.b.flat();groups=this.special();q=this.scan(groups)
  if(k==100&&q.length){this.resetBoard();break}
  }
  if(!this.hint())this.resetBoard()
@@ -62,3 +99,4 @@ class Game {
  }
 }
 if(typeof module!='undefined')module.exports=Game
+

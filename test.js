@@ -21,3 +21,17 @@ for(let s=0;s<100;s++){
  }
 }
 console.log('PASS 100 seeds x 4 edge moves')
+for(let [name,ids,value] of [['小环',[0,1,8,9],20],['大环',[0,1,2,8,10,16,17,18],80],['L 形',[0,8,16,17,18],40],['T 形',[0,1,2,9,17],40]]){
+ for(let turn=0;turn<4;turn++){
+ g.b=g.b.map((a,r)=>a.map((_,c)=>(r+c)%5))
+ ids.forEach(i=>g.put(i,5))
+ assert.equal(g.special()[0].name,name)
+ assert.equal(g.special()[0].bonus,value)
+ assert.deepEqual(g.scan().sort(),ids.slice().sort())
+ ids=ids.map(i=>8*(i%8)+7-(i>>3))
+ }
+}
+console.log('PASS rings, L and T in four orientations')
+g=new G(186);f=g.move(13,14)
+assert.equal(f[0].points,60);assert.equal(f[0].bonus,20)
+console.log('PASS small ring exchange and bonus')
