@@ -41,6 +41,16 @@ input[type=radio]{accent-color:#5ceedd}
 #play h1{font-size:26px}
 #grid{background:#09152ecc;border-radius:12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#scoresBox{width:min(82vw,500px);padding:20px}
+.scoreHeader,.scoreRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.scoreHeader h2{margin:0}
+#scoresBox button{width:auto;padding:8px 15px}
+#scoreFilter{background:#12233e;color:#aef6f2;border:1px solid #547398;border-radius:10px;padding:7px 10px;font-size:15px;margin-top:12px}
+#scoreSummary{font-size:15px;color:#a4e7ff}
+#scoreList{max-height:48vh;overflow:auto}
+.scoreRow{border-top:1px solid #91ddfb33;padding:14px 4px;line-height:1.65}
+.scoreRow small{display:block;color:#b1c9ed}
+.scoreRow b{font-size:21px;white-space:nowrap}
 </style>
 <canvas id="stars"></canvas>
 <section id="home">
@@ -69,7 +79,13 @@ input[type=radio]{accent-color:#5ceedd}
 <button class="primary" onclick="begin()">开始游戏</button>
 <button onclick="openMode()">模式选择 <b id="modeText"></b></button>
 <button onclick="openOdds()">图形概率 <b class="rateText"></b></button>
+<button onclick="showScores()">历史战绩 <b>查看全部 ›</b></button>
 <p id="lastGame"></p></section>
+<dialog id="scoresBox">
+<div class="scoreHeader"><h2>历史战绩</h2><button onclick="scoresBox.close()">关闭</button></div>
+<select id="scoreFilter" aria-label="筛选模式" onchange="renderScores()"><option>全部模式</option><option>关卡</option><option>无尽</option></select>
+<p id="scoreSummary"></p><div id="scoreList"></div>
+</dialog>
 <dialog id="modeBox"><form id="settings">
 <h2>模式选择</h2>
 <label><input name="kind" type="radio" value="level" checked> 关卡模式</label>
@@ -102,9 +118,10 @@ function show(t,a=g.b.flat(),marks=[],s=g.score){
  msg.textContent=t
 }
 function hint(){if(!drag&&!busy&&g.left&&g.score<g.goal){show('拖到另一个白框后松开，或依次点击两个白框',g.b.flat(),g.hint())}}
-function undo(){if(!drag&&!busy){let n=g.history.length;g.undo();show(n?'已还原上一步':'暂无可撤销操作')}}
+function undo(){if(!drag&&!busy){let n=g.history.length;g.undo();saveScore();show(n?'已还原上一步':'暂无可撤销操作')}}
 function redo(){
  if(drag||busy||!g.redo())return
+ saveScore()
  show(g.score>=g.goal?"已重做，达成目标！":!g.left?"已重做，步数用尽":"已重做上一步")
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
@@ -217,6 +234,7 @@ async function pick(j,i,d=null){
   await Promise.all([slide(i,j),slide(j,i)])
  }
  const f=g.move(j,i)
+ if(f.length)saveScore()
  if(d){
   if(!f.length){
    msg.textContent='没有匹配，返回原位'
@@ -281,6 +299,49 @@ function setRate(i){
  if(g)g.rate=rates[i]
  labels();oddsBox.close()
 }
+// 每局一个键，撤销和重做覆盖同一局，不重复计入战绩。
+const scorePrefix='gem.match.v1.',memoryScores=new Map()
+let currentId,startedAt,saveFailed=false
+function saveScore(end='未完成'){
+ if(!g)return
+ const row={id:currentId,time:startedAt,mode:g.free?'无尽':'关卡',steps:g.turns,
+  target:g.free?null:g.goal,score:g.score,result:g.score>=g.goal?'已通关':!g.left?'步数用尽':end}
+ memoryScores.set(currentId,row)
+ try{localStorage.setItem(scorePrefix+currentId,JSON.stringify(row))}
+ catch{saveFailed=true}
+}
+function showScores(){
+ scoreFilter.selectedIndex=0
+ renderScores()
+ scoresBox.showModal()
+}
+function renderScores(){
+ const entries=new Map()
+ try{
+  for(const key of Object.keys(localStorage)){
+   if(!key.startsWith(scorePrefix))continue
+   try{
+    const item=JSON.parse(localStorage.getItem(key))
+    if(item&&Number.isFinite(item.score)&&Number.isFinite(item.time))entries.set(item.id,item)
+   }catch{}
+  }
+ }catch{saveFailed=true}
+ for(const [id,row] of memoryScores)entries.set(id,row)
+ const rows=Array.from(entries.values()).filter(x=>!scoreFilter.selectedIndex||x.mode===scoreFilter.value).sort((a,b)=>b.time-a.time)
+ let total=0,top=0
+ for(const row of rows){total+=row.score;top=Math.max(row.score,top)}
+ scoreSummary.textContent=(rows.length?'共 '+rows.length+' 局　最高 '+top+' 分　平均 '+Math.round(total/rows.length)+' 分':'暂无战绩')+(saveFailed?' · 浏览器无法保存新记录，请勿关闭页面':'')
+ scoreList.replaceChildren()
+ for(const row of rows){
+  const line=document.createElement('div'),info=document.createElement('div'),sub=document.createElement('small'),points=document.createElement('b')
+  line.className='scoreRow'
+  info.textContent=row.mode+' · '+row.result+' · '+row.steps+' 步'
+  sub.textContent=new Date(row.time).toLocaleString('zh-CN',{hour12:false})+(row.target?' · 目标 '+row.target:'')
+  points.textContent=row.score+' 分'
+  info.append(sub);line.append(info,points);scoreList.append(line)
+ }
+ scoreList.scrollTop=0
+}
 let first=true
 function begin(){
  byId('home').hidden=true;play.hidden=false
@@ -289,7 +350,11 @@ function begin(){
 }
 function start(seed){
  if(drag||busy)return
+ if(g)saveScore('重新开局')
+ startedAt=Date.now()
+ currentId=startedAt+'-'+Math.random().toString(36).slice(2)
  g=new Game(seed,config)
+ saveScore()
  g.rate=rates[config.rate]
  exitBtn.textContent=g.free?'终止':'返回菜单'
  byId('newBtn').hidden=g.free
@@ -303,6 +368,7 @@ function leave(){
 }
 function finishGame(){
  if(busy){result.textContent='正在结算本次消除，结束后会自动返回。';pendingEnd=true;return}
+ saveScore(g.free?"已终止":"提前结束")
  leaveBox.close();play.hidden=true;byId('home').hidden=false
  byId('lastGame').textContent='上局 · '+(g.free?'无尽':'关卡')+'　'+g.score+' 分　'+g.turns+' 步'
  g=null;selected=null;window.scrollTo(0,0)
