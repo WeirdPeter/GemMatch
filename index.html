@@ -9,11 +9,11 @@ button{background:#243557;border:none;border-radius:12px;color:white;font:bold 1
 #grid{overflow:hidden}#grid span{display:block;position:relative;pointer-events:none}#grid button{min-width:0;min-height:0}
 details{margin:12px auto;color:#c3d6ee;font-size:14px;line-height:1.8}summary{cursor:pointer;color:#71e5d1}#msg{min-height:22px}
 </style>
-<h1>星砂矿场</h1><p>交换相邻宝石，连成直线、环形、L 形或 T 形</p>
+<h1>星砂矿场</h1><p>点选一颗宝石，再将鼠标移到相邻格</p>
 <div id=stats></div><div id=grid></div><div id=msg></div>
 <button onclick="start(Date.now()>>>0)">新局</button> <button onclick="hint()">提示</button> <button onclick="undo()">撤销</button>
 
-<details><summary>特殊图形与加分规则</summary>同色宝石上下左右相连，图形可旋转。<br>2×2 实心小环 +20　·　3×3 空心大环 +80<br>L 形或 T 形由两条三连组成，共五颗，额外 +40。<br>每轮每颗得 10 × 轮次分。每个连通区域只加最高一项奖励，重叠格只消一次。大环中心须为异色，中心不随环消除。</details>
+<details><summary>特殊图形与加分规则</summary>鼠标点选后移到邻格，触屏可依次点两格。<br>同色宝石横竖三连或组成以下图形即可消除，图形可旋转。<br>2×2 实心小环 +20　·　3×3 空心大环 +80<br>L 形或 T 形由两条三连组成，共五颗，额外 +40。<br>每轮每颗得 10 × 轮次分。每个连通区域只加最高一项奖励，重叠格只消一次。大环中心须为异色，中心不随环消除。</details>
 <script src=game.js></script><script>
 let g,sel=[],busy=false
 function show(t,a=g.b.flat(),marks=sel,s=g.score){
@@ -23,7 +23,7 @@ function show(t,a=g.b.flat(),marks=sel,s=g.score){
  msg.textContent=t
 }
 function start(seed){if(!busy){g=new Game(seed);sel=[];show('目标是在 20 步内获得 1000 分')}}
-function hint(){if(!busy&&g.left&&g.score<1000){sel=[];show('依次点击两格白框宝石',g.b.flat(),g.hint())}}
+function hint(){if(!busy&&g.left&&g.score<1000){sel=[];show('点选一个白框，再移到另一个白框',g.b.flat(),g.hint())}}
 function undo(){if(!busy){let n=g.history.length;g.undo();sel=[];show(n?'已还原上一步':'暂无可撤销操作')}}
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const gem=i=>grid.children[i].firstChild
@@ -50,12 +50,24 @@ async function drop(x){
  }
  await Promise.all(jobs)
 }
+
+// 只处理实际鼠标移动，重绘棋盘或触屏点击不会误触发交换。
+function adjacent(i,j){
+ return Math.abs(i%8-j%8)+Math.abs((i>>3)-(j>>3))===1
+}
+grid.addEventListener("pointermove",event=>{
+ if(event.pointerType!=="mouse"||busy||!sel.length)return
+ const target=event.target.closest("button")
+ if(!target)return
+ const i=Array.prototype.indexOf.call(grid.children,target)
+ if(i>=0&&adjacent(i,sel[0]))pick(i)
+})
 async function pick(i){
  if(busy||!g.left||g.score>=1000)return
- if(!sel.length){sel=[i];show('请选择上下左右相邻的一格');return}
+ if(!sel.length){sel=[i];show('移到上下左右相邻格即可交换，再点原格取消');return}
  const j=sel[0];sel=[]
  if(i===j)return show('已取消选择')
- if(Math.abs(i%8-j%8)+Math.abs((i>>3)-(j>>3))!==1){sel=[i];return show('已改选，请点击相邻宝石')}
+ if(!adjacent(i,j)){sel=[i];return show('已改选，请移到相邻格')}
  busy=true
  try{
  show('交换中',g.b.flat(),[i,j])
@@ -82,4 +94,5 @@ async function pick(i){
 }
 start(2)
 </script>
+
 
