@@ -80,16 +80,21 @@ class Game {
   this.b[w--][c]=this.draw()
  }
  }
- // 按概率档位选取部分 的补位轮次尝试用一颗新宝石补全图形。复用种子，保证撤销后可复现。
+ // 按概率档位选取部分补位轮次尝试用一颗新宝石补全图形。复用种子，保证撤销后可复现。
  if((this.seed>>>16)%100>=this.rate||this.special().length)return
+ // 优先补全特殊图形；若没有可行方案，采用第一组直线匹配。
+ const matched=this.scan().length
+ let line=null
  for(const a of fresh.slice(0,5)){
   const original=this.get(a)
   for(let k=1;k<6;k++){
    this.put(a,(original+k)%6)
    if(this.special().length)return
+   if(!matched&&!line&&this.scan([]).length)line=[a,this.get(a)]
   }
   this.put(a,original)
  }
+ if(line)this.put(...line)
  }
  snapshot(){
   return {turns:this.turns,b:structuredClone(this.b),score:this.score,left:this.left,seed:this.seed,log:this.log.slice()}

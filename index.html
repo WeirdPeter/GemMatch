@@ -1,4 +1,4 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>星砂矿场</title>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>宝石消消乐</title>
 <style>
 body{background:radial-gradient(ellipse at top,#263963,#090e22);color:white;font:16px "Microsoft Yahei";margin:auto;width:min(94vw,60vh,560px);min-height:100vh;text-align:center}
 h1{padding-top:3vh;margin:0;letter-spacing:5px}p{color:#b1c9ed}#grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:15px 0}
@@ -33,6 +33,7 @@ dialog h2{margin:0 0 18px}dialog p{line-height:1.7;font-size:14px}
 dialog label{display:block;padding:10px 0}
 input[type=number]{float:right;width:42%;padding:6px 10px;border-radius:7px;border:1px solid #6799bb;background:#0b1c37;color:white;font-size:16px}
 input[type=radio]{accent-color:#5ceedd}
+#home h1{margin-bottom:4vh;font-size:min(13vw,7vh,62px)}#modeBox button,#oddsBox button{justify-content:center}
 #oddsBox [aria-pressed=true]{border-color:#68ffe0;color:#68ffe0;background:#154458}
 #play nav{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
 #play nav button{font-size:14px}
@@ -64,7 +65,7 @@ input[type=radio]{accent-color:#5ceedd}
 <path fill="none" stroke="#cfffff" d="M19 159 Q65 200 252 109" opacity=".7"/>
 <use href="#spark" x="130" y="79"/><use href="#spark" x="246" y="40"/><use href="#spark" x="67" y="135"/>
 </svg>
-<h1>星砂矿场</h1><small>STARDUST MINE</small>
+<h1>宝石消消乐</h1>
 <button class="primary" onclick="begin()">开始游戏</button>
 <button onclick="openMode()">模式选择 <b id="modeText"></b></button>
 <button onclick="openOdds()">图形概率 <b class="rateText"></b></button>
@@ -78,16 +79,11 @@ input[type=radio]{accent-color:#5ceedd}
 <p>无尽模式不限步数和分数，点击「终止」结算。</p>
 <button class="primary">保存设置</button><button type="button" onclick="modeBox.close()">取消</button>
 </form></dialog>
-<dialog id="oddsBox"><h2>特殊图形概率</h2>
-<p>控制补位时形成环形、L 形和 T 形的机会。切换后从下一步生效，不改变当前棋盘和分数。</p>
-<button onclick="setRate(0)">低 <b>自然补位</b></button>
-<button onclick="setRate(1)">中 <b>轻度提高</b></button>
-<button onclick="setRate(2)">高 <b>更易连成特殊图形</b></button>
-<button onclick="oddsBox.close()">返回</button></dialog>
+<dialog id="oddsBox" aria-label="图形概率"><button onclick="setRate(0)">低</button><button onclick="setRate(1)">中</button><button onclick="setRate(2)">高</button></dialog>
 <dialog id="leaveBox"><h2 id="leaveTitle"></h2><p id="result"></p>
 <button class="primary" onclick="finishGame()">确认结束并返回主菜单</button><button onclick="leaveBox.close()">继续游戏</button></dialog>
 <section id="play" hidden>
-<h1>星砂矿场</h1><p>拖动宝石后松开，或依次点击两颗相邻宝石</p>
+<h1>宝石消消乐</h1><p>拖动宝石后松开，或依次点击两颗相邻宝石</p>
 <div id=stats></div><div id=grid></div><div id=msg></div>
 <nav><button id="newBtn" onclick="start(Date.now()>>>0)">新局</button> <button onclick="hint()">提示</button> <button id="undoBtn" onclick="undo()">撤销</button> <button id="redoBtn" onclick="redo()">重做</button>
 <button onclick="openOdds()">概率 · <span class="rateText"></span></button>
@@ -272,6 +268,9 @@ settings.onsubmit=e=>{
  if(!config.free){config.steps=steps.valueAsNumber;config.goal=goal.valueAsNumber}
  labels();modeBox.close()
 }
+oddsBox.addEventListener('click',e=>{
+ if(e.target===oddsBox)oddsBox.close()
+})
 function openOdds(){
  if(drag)return
  oddsBox.querySelectorAll('button').forEach((b,i)=>{if(i<3)b.setAttribute('aria-pressed',String(i===config.rate))})
