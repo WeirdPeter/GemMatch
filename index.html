@@ -74,6 +74,26 @@ input[type=radio]{accent-color:#5ceedd}
  filter:drop-shadow(0 2px 0 var(--base)) drop-shadow(0 2px 3px #050a1eb0);
 }
 </style>
+<style>
+#home h1,#play h1{
+ font-family:"Microsoft YaHei","PingFang SC",sans-serif;font-weight:1000;letter-spacing:0;
+ padding-left:0;white-space:nowrap;text-shadow:none;line-height:1.28;
+ filter:drop-shadow(0 .065em 0 #102461) drop-shadow(0 .08em .14em #01063199)
+}
+#home h1{font-size:min(14vw,7.4vh,65px)}
+#play h1{font-size:30px}
+.arcade{position:relative;display:inline-block;transform:skewX(-8deg) rotate(-3deg);margin:0 .023em;
+ color:#172867;-webkit-text-stroke:.115em #162660;text-shadow:0 .07em 0 #207bb7,0 .11em 0 #122453}
+.arcade:after{text-shadow:none;content:attr(data-letter);position:absolute;inset:0;color:transparent;
+ background:linear-gradient(#fff 10%,#d5ffff 35%,#6defff 51%,#36baff 55%,#9fffff 90%);
+ background-clip:text;-webkit-background-clip:text;-webkit-text-stroke:.019em #ecffff}
+.arcade:nth-child(n+3):after{background-image:linear-gradient(#fffedf 10%,#ffed8c 40%,#ffcf43 52%,#ff9f25 55%,#ffe166 89%);-webkit-text-stroke-color:#fff4c0}
+.arcade:first-child:after{color:#76e6ff}
+.arcade:nth-child(2){transform:translateY(-.045em) skewX(-8deg) rotate(3deg)}
+.arcade:nth-child(3){transform:translateY(-.1em) skewX(-8deg) rotate(-4deg)}
+.arcade:nth-child(4){transform:translateY(-.055em) skewX(-8deg) rotate(2deg)}
+.arcade:last-child{transform:skewX(-8deg) rotate(5deg)}
+</style>
 <canvas id="stars"></canvas>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <filter id="blueInk" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 .49  0 0 0 0 .79  0 0 0 0 1  -1.25 0 0 0 1.16"/></filter>
@@ -110,7 +130,7 @@ input[type=radio]{accent-color:#5ceedd}
 <path fill="none" stroke="#cfffff" d="M19 159 Q65 200 252 109" opacity=".7"/>
 <use href="#spark" x="130" y="79"/><use href="#spark" x="246" y="40"/><use href="#spark" x="67" y="135"/>
 </svg>
-<h1>宝石消消乐</h1>
+<h1 aria-label='宝石消消乐'><span class='arcade' data-letter='宝'>宝</span><span class='arcade' data-letter='石'>石</span><span class='arcade' data-letter='消'>消</span><span class='arcade' data-letter='消'>消</span><span class='arcade' data-letter='乐'>乐</span></h1>
 <button class="primary" onclick="begin()">开始游戏</button>
 <button onclick="openMode()">模式选择 <b id="modeText"></b></button>
 <button onclick="openOdds()">图形概率 <b class="rateText"></b></button>
@@ -131,10 +151,35 @@ input[type=radio]{accent-color:#5ceedd}
 <button class="primary">保存设置</button><button type="button" onclick="modeBox.close()">取消</button>
 </form></dialog>
 <dialog id="oddsBox" aria-label="图形概率"><button onclick="setRate(0)">低</button><button onclick="setRate(1)">中</button><button onclick="setRate(2)">高</button></dialog>
+<style>
+#victory{overflow:visible;text-align:center;padding:32px 24px;background:radial-gradient(ellipse at 50% 0,#345785,#101c3c 75%);border-color:#8cefff99;box-shadow:0 0 75px #387eff55}
+#victory[open]{animation:rewardPop .64s cubic-bezier(.22,1.42,.44,1)}
+#victory::backdrop{background:#020820b8;backdrop-filter:blur(4px)}
+#victory h2{text-align:center;padding-left:.1em;font-size:clamp(32px,6vw,46px);letter-spacing:.1em;color:#fff1b3;text-shadow:0 0 22px #ffb12b85;margin:12px auto}
+#victory button{justify-content:center}
+#victory .medal{font-size:58px;color:#ffda6c;display:inline-block;filter:drop-shadow(0 0 16px #ffb74499);animation:medalIn .85s ease-out both}
+#victory .medal:before,#victory .medal:after{content:'✦';font-size:24px;vertical-align:middle;margin:0 18px;color:#92fff8}
+#winScore{font-size:32px;color:#78ffea;font-weight:bold}
+#winInfo{margin:5px 0 22px;font-size:16px}
+#burst{position:absolute;inset:0;pointer-events:none;overflow:visible}
+#burst i{position:absolute;left:50%;top:25%;font-style:normal;text-shadow:0 0 8px currentColor;opacity:0;animation:confetti 1.9s ease-out both}
+@keyframes rewardPop{from{opacity:0;transform:scale(.6) translateY(35px)}}
+@keyframes medalIn{from{opacity:0;transform:scale(.1) rotate(-145deg)}70%{transform:scale(1.22) rotate(10deg)}}
+@keyframes confetti{0%{opacity:0;transform:translate(-50%,-50%) scale(.1)}10%{opacity:1}48%{opacity:1;transform:translate(var(--x),var(--y)) rotate(200deg)}100%{opacity:0;transform:translate(calc(var(--x) * 1.25),calc(var(--y) + 220px)) rotate(480deg)}}
+</style>
+<dialog id="victory" aria-labelledby="winTitle">
+<div id="burst" aria-hidden="true"></div>
+<div class="medal" aria-hidden="true">★</div>
+<h2 id="winTitle">恭喜通关</h2>
+<div id="winScore"></div><p id="winInfo"></p>
+<button class="primary" onclick="victory.close();start(Date.now()>>>0)">再玩一局</button>
+<button onclick="victory.close();finishGame()">返回主菜单</button>
+<button onclick="victory.close()">查看棋盘</button>
+</dialog>
 <dialog id="leaveBox"><h2 id="leaveTitle"></h2><p id="result"></p>
 <button class="primary" onclick="finishGame()">确认结束并返回主菜单</button><button onclick="leaveBox.close()">继续游戏</button></dialog>
 <section id="play" hidden>
-<h1>宝石消消乐</h1><p>拖动宝石后松开，或依次点击两颗相邻宝石</p>
+<h1 aria-label='宝石消消乐'><span class='arcade' data-letter='宝'>宝</span><span class='arcade' data-letter='石'>石</span><span class='arcade' data-letter='消'>消</span><span class='arcade' data-letter='消'>消</span><span class='arcade' data-letter='乐'>乐</span></h1><p>拖动宝石后松开，或依次点击两颗相邻宝石</p>
 <div id=stats></div><div id=grid></div><div id=msg></div>
 <nav><button id="newBtn" onclick="start(Date.now()>>>0)">新局</button> <button onclick="hint()">提示</button> <button id="undoBtn" onclick="undo()">撤销</button> <button id="redoBtn" onclick="redo()">重做</button>
 <button onclick="openOdds()">概率 · <span class="rateText"></span></button>
@@ -166,10 +211,35 @@ function show(t,a=g.b.flat(),marks=[],s=g.score){
 }
 function hint(){if(!drag&&!busy&&g.left&&g.score<g.goal){show('拖到另一个白框后松开，或依次点击两个白框',g.b.flat(),g.hint())}}
 function undo(){if(!drag&&!busy){let n=g.history.length;g.undo();saveScore();show(n?'已还原上一步':'暂无可撤销操作')}}
+function celebrate(){
+ if(!g||g.free||g.score<g.goal||pendingEnd||victory.open)return
+ if(leaveBox.open){
+  leaveBox.addEventListener('close',()=>{if(!play.hidden)celebrate()},{once:true})
+  return
+ }
+ winScore.textContent=g.score+' 分'
+ winInfo.textContent='目标 '+g.goal+' 分　·　用了 '+g.turns+' 步'
+ burst.replaceChildren()
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  for(let i=0;i<64;i++){
+   const chip=document.createElement('i'),angle=i*2.4
+   const radius=Math.min(innerWidth*.45,340)*(.62+Math.random()*.38)
+   chip.textContent='✦◆●★'[i%4]
+   chip.style.color=['#ffd673','#7effed','#bf96ff','#ff87af','#91ceff'][i%5]
+   chip.style.fontSize=(8+Math.random()*13)+'px'
+   chip.style.setProperty('--x',Math.cos(angle)*radius+'px')
+   chip.style.setProperty('--y',(Math.sin(angle)*radius*.7-75)+'px')
+   chip.style.animationDelay=(.12+Math.random()*.36)+'s'
+   burst.append(chip)
+  }
+ }
+ victory.showModal()
+}
 function redo(){
  if(drag||busy||!g.redo())return
  saveScore()
  show(g.score>=g.goal?"已重做，达成目标！":!g.left?"已重做，步数用尽":"已重做上一步")
+ celebrate()
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const gem=i=>grid.children[i].firstChild
@@ -308,6 +378,7 @@ async function pick(j,i,d=null){
  await drop(x)
  }
  show((g.score>=g.goal?'达成目标！':!g.left?'步数用尽，可撤销或开始新局':f.length+' 轮共得 '+f.reduce((a,x)=>a+x.points,0)+' 分')+(awards.length?' · '+awards.join('、'):''))
+ celebrate()
  }finally{d?.ghost.remove();busy=false;if(pendingEnd){pendingEnd=false;finishGame()}}
 }
 const byId=id=>document.getElementById(id)
@@ -446,6 +517,11 @@ labels()
 })()
 
 </script>
+
+
+
+
+
 
 
 
