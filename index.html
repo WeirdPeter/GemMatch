@@ -1,0 +1,35 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>星砂矿场</title>
+<style>
+body{background:radial-gradient(ellipse at top,#263963,#090e22);color:white;font:16px "Microsoft Yahei";margin:auto;width:min(94vw,60vh,560px);min-height:100vh;text-align:center}
+h1{padding-top:3vh;margin:0;letter-spacing:5px}p{color:#b1c9ed}#grid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:15px 0}
+button{background:#243557;border:none;border-radius:12px;color:white;font:bold 16px sans-serif;cursor:pointer;padding:10px}
+#grid button{aspect-ratio:1;padding:0;background:#ffffff0e;font-size:min(6vw,4vh);text-shadow:0 3px 4px #10162d}
+#grid .on,button:hover{box-shadow:inset 0 0 0 2px #fff;background:#435b81}#msg{color:#ffdc91;margin:14px 0}b{color:#66eed5}
+</style>
+<h1>星砂矿场</h1><p>交换相邻宝石，横竖连成三颗或更多</p>
+<div id=stats></div><div id=grid></div><div id=msg></div>
+<button onclick="start(Date.now()>>>0)">新局</button> <button onclick="hint()">提示</button> <button onclick="undo()">撤销</button> <button onclick="demo()">四连演示</button>
+<script src=game.js></script><script>
+let g,sel=[],busy=false
+function show(t,a=g.b.flat(),marks=sel,s=g.score){
+ stats.innerHTML='得分　<b>'+s+' / 1000</b>　　 剩余　<b>'+g.left+' 步</b>'
+ grid.replaceChildren()
+ a.forEach((v,i)=>{let el=document.createElement('button');el.textContent='◆●▲✦⬢■'[v];el.style.color=['#ff7894','#60e4de','#ffd067','#bc96ff','#90df78','#6cbaff'][v];el.title=(1+(i>>3))+' 行 '+(1+i%8)+' 列';if(marks.includes(i))el.className='on';el.onclick=()=>pick(i);grid.append(el)})
+ msg.textContent=t
+}
+function start(seed){if(!busy){g=new Game(seed);sel=[];show('目标是在 20 步内获得 1000 分')}}
+function hint(){if(!busy&&g.left&&g.score<1000){sel=[];show('依次点击两格白框宝石',g.b.flat(),g.hint())}}
+function undo(){if(!busy){let n=g.history.length;g.undo();sel=[];show(n?'已还原上一步':'暂无可撤销操作')}}
+const wait=()=>new Promise(r=>setTimeout(r,850))
+async function demo(){if(busy)return;start(2);hint();busy=true;await wait();busy=false;sel=[11];pick(12)}
+async function pick(i){
+ if(busy||!g.left||g.score>=1000)return
+ if(!sel.length){sel=[i];show('请选择上下左右相邻的一格');return}
+ let f=g.move(sel[0],i);sel=[]
+ if(!f.length)return show('交换无效，棋盘和步数保持不变')
+ busy=true
+ for(let [j,x] of f.entries()){show('第 '+(j+1)+' 轮　消除 '+x.q.length+' 颗　+'+x.points,x.board,x.q,x.score);await wait()}
+ busy=false;show(g.score>=1000?'达成目标！':!g.left?'步数用尽，可撤销或开始新局':f.length+' 轮共得 '+f.reduce((a,x)=>a+x.points,0)+' 分')
+}
+start(2)
+</script>
