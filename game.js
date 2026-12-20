@@ -97,7 +97,7 @@ class Game {
  if(line)this.put(...line)
  }
  snapshot(){
-  return {turns:this.turns,b:structuredClone(this.b),score:this.score,left:this.left,seed:this.seed,log:this.log.slice()}
+  return {turns:this.turns,b:this.b.map(row=>row.slice()),score:this.score,left:this.left,seed:this.seed,log:this.log.slice()}
  }
  // 撤销和重做沿相反方向转移快照，避免重新计算补位。
  restore(from,to){
@@ -125,7 +125,7 @@ class Game {
  this.log.push([i,j,k,q.length,points]);if(this.log.length>200)this.log.shift()
  // 队首下标向后推进，清空整批后才允许下落
  for(let h=0;h<q.length;h++)this.put(q[h],null)
- this.fall();frames.at(-1).after=this.b.flat();groups=this.special();q=this.scan(groups)
+ this.fall();frames[frames.length-1].after=this.b.flat();groups=this.special();q=this.scan(groups)
  if(k==100&&q.length){this.resetBoard();break}
  }
  if(!this.hint())this.resetBoard()
