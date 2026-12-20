@@ -52,7 +52,35 @@ input[type=radio]{accent-color:#5ceedd}
 .scoreRow small{display:block;color:#b1c9ed}
 .scoreRow b{font-size:21px;white-space:nowrap}
 </style>
+<style>
+.brand{position:fixed;pointer-events:none;user-select:none;z-index:-1}
+.school{width:min(25vw,340px);top:clamp(26px,5vh,66px);left:3.5vw;aspect-ratio:3.65;overflow:hidden;opacity:.86}
+.school img{width:114%;position:absolute;top:-97%;left:-5.5%;filter:url(#blueInk)}
+.emblem{width:min(17vw,240px);right:5vw;bottom:7vh;filter:url(#redInk);opacity:.64}
+@media(max-width:850px){
+ .brand{position:absolute;z-index:0}
+ .school{width:154px;top:14px;left:16px}
+ .emblem{width:42px;top:14px;right:16px}
+ #home{box-sizing:border-box;padding-top:70px}
+ #play{padding-top:60px}
+}
+.stone{
+ color:transparent!important;text-shadow:none!important;
+ background:radial-gradient(ellipse 12% 10% at 42% 34%,#ffffffeb,transparent 90%),
+ linear-gradient(155deg,transparent 46%,#ffffff42 47%,transparent 54%),
+ linear-gradient(165deg,#fff 4%,var(--shine) 31%,var(--tone) 49%,var(--shade) 74%,var(--tone) 89%);
+ background-clip:text;-webkit-background-clip:text;
+ filter:drop-shadow(0 2px 0 var(--base)) drop-shadow(0 2px 3px #050a1eb0);
+}
+</style>
 <canvas id="stars"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<filter id="blueInk" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 .49  0 0 0 0 .79  0 0 0 0 1  -1.25 0 0 0 1.16"/></filter>
+<filter id="redInk" color-interpolation-filters="sRGB"><feColorMatrix values="0 0 0 0 .98  0 0 0 0 .09  0 0 0 0 .08  1.5 -1 0 0 -.09"/></filter>
+</defs></svg>
+<div class="brand school"><img src="university.png" alt="北京交通大学"></div>
+<img class="brand emblem" src="emblem.jpg" alt="">
+
 <section id="home">
 <svg id="crystal" viewBox="0 0 320 222" aria-hidden="true">
 <defs>
@@ -108,13 +136,25 @@ input[type=radio]{accent-color:#5ceedd}
 <details><summary>特殊图形与加分规则</summary>按住宝石自由拖动，松开时检查落点。也可依次点击两格，再点选中格可取消。<br>撤销后可连续重做（最多保留最近 100 步），走出新的有效步或开始新局后重做记录清空。<br>同色宝石横竖三连或组成以下图形即可消除，图形可旋转。<br>2×2 实心小环 +20　·　3×3 空心大环 +80<br>L 形或 T 形由两条三连组成，共五颗，额外 +40。<br>每轮每颗得 10 × 轮次分。每个连通区域只加最高一项奖励，重叠格只消一次。大环中心须为异色，中心不随环消除。</details>
 </section><script src=game.js></script><script>
 let g,busy=false,selected=null,drag=null
+const tones=[
+ ['#ffb7cb','#ff5079','#cd1549','#820e38'],
+ ['#bcffff','#48edeb','#009ba9','#006077'],
+ ['#fff5b3','#ffce44','#ed820b','#a84808'],
+ ['#ebd5ff','#c597ff','#8c48ec','#592bb5'],
+ ['#d9ffbf','#8bf277','#31b64c','#167d44'],
+ ['#c6eeff','#63bdff','#3879f3','#2348b8']
+]
+function polish(item,v){
+ item.className='stone'
+ ;['shine','tone','shade','base'].forEach((key,i)=>item.style.setProperty('--'+key,tones[v][i]))
+}
 function show(t,a=g.b.flat(),marks=[],s=g.score){
  selected=null
  stats.innerHTML=g.free?'无尽模式　<b>'+s+' 分</b>　已走 '+g.turns+' 步':'得分　<b>'+s+' / '+g.goal+'</b>　　 剩余　<b>'+g.left+' 步</b>'
  document.getElementById("undoBtn").disabled=!g.history.length
  document.getElementById("redoBtn").disabled=!g.future.length
  grid.replaceChildren()
- a.forEach((v,i)=>{let el=document.createElement('button');let item=document.createElement('span');el.append(item);item.textContent='◆●▲✦⬢■'[v];el.style.color=['#ff7894','#60e4de','#ffd067','#bc96ff','#90df78','#6cbaff'][v];el.title=(1+(i>>3))+' 行 '+(1+i%8)+' 列';if(marks.includes(i))el.className='on';grid.append(el)})
+ a.forEach((v,i)=>{let el=document.createElement('button');let item=document.createElement('span');el.append(item);item.textContent='◆●▲✦⬢■'[v];polish(item,v);el.title=(1+(i>>3))+' 行 '+(1+i%8)+' 列';if(marks.includes(i))el.className='on';grid.append(el)})
  msg.textContent=t
 }
 function hint(){if(!drag&&!busy&&g.left&&g.score<g.goal){show('拖到另一个白框后松开，或依次点击两个白框',g.b.flat(),g.hint())}}
@@ -399,6 +439,7 @@ labels()
 })()
 
 </script>
+
 
 
 
