@@ -3,3 +3,4 @@ PASS rollback, boundary moves, cross, rings and rotated L/T, cascade, replay, cu
 PASS node test.js (C++ WebAssembly bindings)
 PASS migration comparison against previous Game: 100 seeds x 3 rates x 10 hint moves = 3000 moves
 PASS Edge touch emulation (390x844): standalone HTML, 64 cells, seed 2, swap 11/12, 300 points
+PASS native Win32 SELFTEST (exit 0): menu rendering, hint, invalid swap, 300 points, undo/redo, custom victory, endless high rate, records.
