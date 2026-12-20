@@ -1,10 +1,5 @@
-PASS rollback and invalid coordinates
-PASS 4 waves, 300 points, 19 moves left
-PASS undo and replay
-PASS cross: 5 unique cells
-PASS 100 seeds x 4 edge moves
-PASS rings, L and T in four orientations
-PASS small ring exchange and bonus
-PASS multiple undo/redo, invalid move and new branch
-PASS custom goal, step limit and game end
-PASS endless play beyond 1000 points at all three rates
+PASS native C++17 test.cpp (g++ exit 0)
+PASS rollback, boundary moves, cross, rings and rotated L/T, cascade, replay, custom level, endless mode
+PASS node test.js (C++ WebAssembly bindings)
+PASS migration comparison against previous Game: 100 seeds x 3 rates x 10 hint moves = 3000 moves
+PASS Edge touch emulation (390x844): standalone HTML, 64 cells, seed 2, swap 11/12, 300 points

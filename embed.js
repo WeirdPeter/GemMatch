@@ -1,0 +1,6 @@
+const fs=require('fs')
+let page=fs.readFileSync('index.html','utf8')
+let a=page.indexOf('<script>',page.indexOf('</section><script>'))+8,b=page.indexOf('</script>',a)
+if(a<8||b<a||!page.slice(a,b).includes('class Game'))throw Error('Missing adapter')
+const code=fs.readFileSync('game.js','utf8').replace('WASM_DATA',fs.readFileSync('game.wasm').toString('base64'))
+fs.writeFileSync('index.html',page.slice(0,a)+'\n'+code+'\n'+page.slice(b))
