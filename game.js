@@ -69,10 +69,24 @@ class Game {
  }
  }
  fall(){
+ const fresh=[]
  for(let c=0;c<8;c++){
  let w=7
  for(let r=7;r>=0;r--)if(this.b[r][c]!=null)this.b[w--][c]=this.b[r][c]
- while(w>=0)this.b[w--][c]=this.draw()
+ while(w>=0){
+  fresh.push(w*8+c)
+  this.b[w--][c]=this.draw()
+ }
+ }
+ // 约 8% 的补位轮次尝试用一颗新宝石补全图形。复用种子，保证撤销后可复现。
+ if((this.seed>>>16)%100>=8||this.special().length)return
+ for(const a of fresh.slice(0,5)){
+  const original=this.get(a)
+  for(let k=1;k<6;k++){
+   this.put(a,(original+k)%6)
+   if(this.special().length)return
+  }
+  this.put(a,original)
  }
  }
  snapshot(){
@@ -110,5 +124,6 @@ class Game {
  }
 }
 if(typeof module!='undefined')module.exports=Game
+
 
 
