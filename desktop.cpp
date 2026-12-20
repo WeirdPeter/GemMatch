@@ -215,6 +215,8 @@ void drawMenu(){
   auto st=pen->Save();pen->TranslateTransform(480,157+6*sinf(now*.002f));pen->RotateTransform((p-1)*160);
   Pen orbit(0x6675e9fb,1.5f);pen->DrawEllipse(&orbit,-142,-39,284,78);
   jewel(1,0,0,0);jewel(0,-142,0,9);jewel(3,142,0,12);
+  DWORD spinTime=now-boot;
+  if(spinTime>1000)pen->RotateTransform(((spinTime-1000)%10000)*0.036f);
   PointF points[]={{0,-94},{61,-36},{62,29},{0,89},{-62,29},{-61,-36}};
   DWORD faces[]={0xff8dfaff,0xff2371bb,0xff9078fa,0xff499dec,0xff1863c7,0xff49ecfc};
   for(int i=0;i<6;i++){
@@ -419,6 +421,7 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int cmd){
  for(int i=0;i<2;i++){delete logos[i];if(streams[i])streams[i]->Release();}
  GdiplusShutdown(token);return result;
 }
+
 
 
 

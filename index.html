@@ -25,6 +25,8 @@ body{background:radial-gradient(ellipse at 50% 27%,#183964,transparent 46%),radi
 #home h1,#home small,#home button{animation:rise .65s .65s backwards}
 #home button{animation-delay:.95s}
 @keyframes arrive{0%{opacity:0;transform:scale(.04) rotate(-120deg)}65%{opacity:1;transform:scale(1.22) rotate(8deg);filter:drop-shadow(0 0 42px cyan) brightness(1.7)}}
+@keyframes spinGem{to{transform:rotate(360deg)}}
+#spinGem{transform-origin:160px 110px;animation:spinGem 10s linear 1.25s infinite}
 @keyframes hovering{50%{transform:translateY(-10px)}}
 @keyframes rise{from{opacity:0;transform:translateY(22px)}}
 dialog{color:white;background:linear-gradient(150deg,#1b3459,#111932);border:1px solid #91ddfb55;border-radius:24px;width:min(78vw,360px);padding:24px;box-shadow:0 24px 100px #0009;text-align:left}
@@ -116,7 +118,7 @@ input[type=radio]{accent-color:#5ceedd}
 <path id="spark" d="M0 -13 Q1 -1 10 0 Q1 1 0 13 Q-1 1 -10 0 Q-1 -1 0 -13" fill="white"/>
 </defs>
 <g fill="none" stroke="#82eaff" opacity=".48"><ellipse cx="160" cy="113" rx="148" ry="39" transform="rotate(-18 160 113)"/><circle cx="160" cy="111" r="101" stroke-dasharray="2 9"/></g>
-<g stroke="#e6ffffaa" stroke-width="1.1" stroke-linejoin="round">
+<g id="spinGem" stroke="#e6ffffaa" stroke-width="1.1" stroke-linejoin="round">
 <path fill="url(#v)" d="M160 9 226 66 232 133 160 211 88 133 94 66Z"/>
 <path fill="url(#a)" d="M160 9 94 66 131 79 188 79Z"/>
 <path fill="#adfff9" d="M160 9 131 79 94 66Z"/>
@@ -126,9 +128,9 @@ input[type=radio]{accent-color:#5ceedd}
 <path fill="#254baf" d="M226 66 188 79 201 139 232 133Z"/>
 <path fill="url(#v)" d="M119 139 201 139 160 211Z"/>
 <path fill="#ffffff40" d="M131 79 201 139 119 139Z"/>
-</g>
+<use href="#spark" x="130" y="79" stroke="none"/></g>
 <path fill="none" stroke="#cfffff" d="M19 159 Q65 200 252 109" opacity=".7"/>
-<use href="#spark" x="130" y="79"/><use href="#spark" x="246" y="40"/><use href="#spark" x="67" y="135"/>
+<use href="#spark" x="246" y="40"/><use href="#spark" x="67" y="135"/>
 </svg>
 <h1 aria-label='宝石消消乐'><span class='arcade' data-letter='宝'>宝</span><span class='arcade' data-letter='石'>石</span><span class='arcade' data-letter='消'>消</span><span class='arcade' data-letter='消'>消</span><span class='arcade' data-letter='乐'>乐</span></h1>
 <button class="primary" onclick="begin()">开始游戏</button>
@@ -559,6 +561,8 @@ labels()
 })()
 
 </script>
+
+
 
 
 
