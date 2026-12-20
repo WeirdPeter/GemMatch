@@ -95,7 +95,7 @@ void button(int id,S t,int x,int y,int w,int h=46,bool hot=false,bool enabled=tr
  box(x,y,w,h,hot?0xff79ebeb:over?0xff304f79:0xff1c3559,12,over?white:0x554f91c8);
  label(t,x+w/2,y+h/2,18,!enabled?0xff657f9e:hot?0xff0b2140:white,true);
 }
-void jewel(int v,float x,float y,float r){
+void paintGem(int v,float x,float y,float r){
  if(v<0||v>5||r<.5)return;
  DWORD colors[]={0xffff4777,0xff3be3ef,0xffffb328,0xffbd86ff,0xff64e877,0xff549eff};
  GraphicsPath p;
@@ -113,6 +113,22 @@ void jewel(int v,float x,float y,float r){
  Color cs[]={Color(255,255,255),c,Color(c.GetR()/2,c.GetG()/2,c.GetB()/2)};
  REAL at[]={0,.42f,1};brush.SetInterpolationColors(cs,at,3);
  pen->FillPath(&brush,&p);Pen e(colors[v],1.4f);pen->DrawPath(&e,&p);
+}
+// Pre-render the six regular pieces at the current display scale.
+Bitmap* tiles[6]={};
+void releaseTiles(){for(auto& t:tiles){delete t;t=nullptr;}}
+void jewel(int v,float x,float y,float r){
+ if(r!=17||v<0||v>=6){paintGem(v,x,y,r);return;}
+ int side=int(44*scaleUI+.5f);
+ if(!tiles[v]){
+  auto saved=pen;
+  tiles[v]=new Bitmap(side,side,PixelFormat32bppPARGB);
+  Graphics g(tiles[v]);g.Clear(Color(0,0,0,0));g.SetSmoothingMode(SmoothingModeAntiAlias);
+  pen=&g;paintGem(v,side*.5f,side*.5f,17*scaleUI);pen=saved;
+ }
+ auto state=pen->Save();pen->ResetTransform();
+ pen->DrawImage(tiles[v],int(dx+x*scaleUI-side*.5f+.5f),int(dy+y*scaleUI-side*.5f+.5f),side,side);
+ pen->Restore(state);
 }
 void title(float x,float y,float size){
  S name=L"宝石消消乐";
@@ -152,12 +168,10 @@ void drawBoard(){
  bool swapping=anim&&(!frames||elapsed<300);
  Frame* f=anim&&!swapping?&game.frames[round]:nullptr;
  int points=swapping&&frames?game.frames[0].score-game.frames[0].points:f?f->score:game.s.score;
- title(234,70,43);label(freePlay?L"无尽模式":L"关卡模式",538,77,20,aqua,true);
- box(61,131,562,562,0xd9061228,20,0x664991b9);
  for(int i=0;i<64;i++){
   bool mark=i==selected||i==h1||i==h2||(dragging&&i==cell(mx,my));
   bool hit=f&&t<550&&(f->match.hits&(1ull<<i));
-  box(X(i)-31,Y(i)-31,62,62,mark?0xff395780:hit?0xff455575:0xff192b49,11,mark||hit?white:0);
+  if(mark||hit)box(X(i)-31,Y(i)-31,62,62,mark?0xff395780:hit?0xff455575:0xff192b49,11,mark||hit?white:0);
  }
  auto state=pen->Save();pen->SetClip(Rect(70,140,544,544));
  if(swapping&&rebound){
@@ -207,10 +221,7 @@ void drawBoard(){
  label(status,342,724,18,gold);
  if(dragging)jewel(game.s.board[down],mx,my,19);
 }
-void drawMenu(){
- if(logos[0])pen->DrawImage(logos[0],28,26,230,62);
- if(logos[1])pen->DrawImage(logos[1],806,598,112,112);
- if(page==Home){
+void crystal(){
   float p=min(1.f,(now-boot)/1000.f);
   auto st=pen->Save();pen->TranslateTransform(480,157+6*sinf(now*.002f));pen->RotateTransform((p-1)*160);
   Pen orbit(0x6675e9fb,1.5f);pen->DrawEllipse(&orbit,-142,-39,284,78);
@@ -225,6 +236,11 @@ void drawMenu(){
    pen->FillPolygon(&fill,tri,3);pen->DrawPolygon(&orbit,tri,3);
   }
   jewel(3,-15,5,10);pen->Restore(st);
+}
+void drawMenu(){
+ if(logos[0])pen->DrawImage(logos[0],28,26,230,62);
+ if(logos[1])pen->DrawImage(logos[1],806,598,112,112);
+ if(page==Home){
   title(480,308,57);
   button(1,L"开始游戏",302,391,356,59,true);
   button(2,freePlay?L"模式选择     无尽":L"模式选择    "+num(steps)+L" 步 / "+num(target)+L" 分",302,465,356,53);
@@ -325,17 +341,62 @@ void keyboard(int key){
   if(key==VK_RETURN)action(24);
  }
 }
-void draw(Graphics& gr,int w,int h){
- pen=&gr;buttons.clear();gr.SetSmoothingMode(SmoothingModeAntiAlias);gr.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
+// Keep both pixel buffers until the client size changes.
+std::vector<BYTE> pixels,base;
+int width=0,height=0,cache=-1;
+bool dirty=true,lastHome=false;
+std::vector<Action> menuButtons;
+void setup(Graphics& gr){
+ pen=&gr;gr.SetSmoothingMode(SmoothingModeAntiAlias);gr.SetTextRenderingHint(TextRenderingHintAntiAliasGridFit);
+}
+void render(int w,int h){
+ if(w!=width||h!=height){
+  width=w;height=h;pixels.resize(w*h*4);base.resize(pixels.size());releaseTiles();dirty=true;
+  scaleUI=min(w/960.f,h/760.f);dx=(w-960*scaleUI)/2;dy=(h-760*scaleUI)/2;
+ }
+ int key=page==Home?0:page==Play?(freePlay?1:2):3;
+ buttons.clear();
+ if(dirty||cache!=key){
+  lastHome=false;
+  Bitmap background(w,h,w*4,PixelFormat32bppPARGB,base.data());
+  Graphics gr(&background);setup(gr);
  LinearGradientBrush bg(Point(0,0),Point(w,h),Color(0xff08152e),Color(0xff241847));gr.FillRectangle(&bg,0,0,w,h);
- scaleUI=min(w/960.f,h/760.f);dx=(w-960*scaleUI)/2;dy=(h-760*scaleUI)/2;
+
  gr.TranslateTransform(dx,dy);gr.ScaleTransform(scaleUI,scaleUI);
  for(int i=0;i<160;i++){
   float p=1+max(0.f,1-(now-boot)/1300.f);
   SolidBrush dot(Color(60+i%125,146,203,255));float r=i%3*.6f+1;
   gr.FillEllipse(&dot,480+(i*167%1223-610)*p,380+(i*197%827-410)*p,r,r);
  }
- if(page==Play)drawBoard();else drawMenu();
+
+  if(page==Home){drawMenu();menuButtons=buttons;}
+  if(page==Play){
+ title(234,70,43);label(freePlay?L"无尽模式":L"关卡模式",538,77,20,aqua,true);
+ box(61,131,562,562,0xd9061228,20,0x664991b9);
+
+   for(int i=0;i<64;i++)box(X(i)-31,Y(i)-31,62,62,0xff192b49,11);
+  }
+  cache=key;dirty=page==Home&&now-boot<1300;
+ }
+ if(page==Home&&!dirty&&cache==0&&lastHome){
+  int x0=int(dx+320*scaleUI),x1=int(dx+640*scaleUI);
+  for(int y=int(dy+32*scaleUI);y<int(dy+269*scaleUI);y++){
+   size_t index=(y*w+x0)*4;
+   memcpy(pixels.data()+index,base.data()+index,(x1-x0)*4);
+  }
+ }else memcpy(pixels.data(),base.data(),pixels.size());
+ lastHome=page==Home&&!dirty;
+ Bitmap surface(w,h,w*4,PixelFormat32bppPARGB,pixels.data());
+ Graphics gr(&surface);setup(gr);gr.TranslateTransform(dx,dy);gr.ScaleTransform(scaleUI,scaleUI);
+ if(page==Home){buttons=menuButtons;crystal();}
+ else if(page==Play)drawBoard();else drawMenu();
+}
+void draw(Graphics& gr,int w,int h){
+ render(w,h);Bitmap surface(w,h,w*4,PixelFormat32bppPARGB,pixels.data());gr.DrawImage(&surface,0,0,w,h);
+}
+int hovered(int x,int y){
+ for(const auto& btn:buttons)if(x>=btn.x&&x<btn.x+btn.w&&y>=btn.y&&y<btn.y+btn.h)return btn.id;
+ return -1;
 }
 void release(){
  if(down<0)return;
@@ -347,8 +408,11 @@ void release(){
 }
 LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
  if(m==WM_MOUSEMOVE||m==WM_LBUTTONDOWN||m==WM_LBUTTONUP){
+  int oldHover=hovered(mx,my);
   mx=int((GET_X_LPARAM(l)-dx)/scaleUI);my=int((GET_Y_LPARAM(l)-dy)/scaleUI);
   if(anim)return 0;
+  if(m==WM_MOUSEMOVE&&down<0&&oldHover==hovered(mx,my))return 0;
+  if(page==Home)dirty=true;
   if(m==WM_LBUTTONDOWN){
    for(auto btn:buttons)if(mx>=btn.x&&mx<btn.x+btn.w&&my>=btn.y&&my<btn.y+btn.h){action(btn.id);InvalidateRect(h,0,0);return 0;}
    if(page==Play&&!stopped()&&(down=cell(mx,my))>=0){ox=mx;oy=my;SetCapture(h);}
@@ -361,13 +425,22 @@ LRESULT CALLBACK proc(HWND h,UINT m,WPARAM w,LPARAM l){
  case WM_KEYDOWN:keyboard(int(w));InvalidateRect(h,0,FALSE);return 0;
  case WM_GETMINMAXINFO:((MINMAXINFO*)l)->ptMinTrackSize={640,540};return 0;
  case WM_ERASEBKGND:return 1;
- case WM_TIMER:now=GetTickCount();if(anim||page==Home||(page==Won&&now-wonAt<2000))InvalidateRect(h,0,FALSE);return 0;
+ case WM_TIMER:{
+  if(IsIconic(h))return 0;
+  now=GetTickCount();
+  if(page==Home&&!dirty&&cache==0){
+   RECT part={LONG(dx+320*scaleUI),LONG(dy+32*scaleUI),LONG(dx+640*scaleUI),LONG(dy+269*scaleUI)};
+   InvalidateRect(h,&part,FALSE);
+  }else if(anim||page==Home||(page==Won&&now-wonAt<2050))InvalidateRect(h,NULL,FALSE);
+  return 0;
+ }
  case WM_PAINT:{
   PAINTSTRUCT ps;HDC dc=BeginPaint(h,&ps);RECT r;GetClientRect(h,&r);
   if(r.right&&r.bottom){
-   Bitmap buf(r.right,r.bottom,PixelFormat32bppPARGB);
-   {Graphics gr(&buf);now=GetTickCount();draw(gr,r.right,r.bottom);}
-   Graphics dest(dc);dest.DrawImage(&buf,0,0);
+   now=GetTickCount();render(r.right,r.bottom);
+   BITMAPINFO bi{};auto& hdr=bi.bmiHeader;hdr.biSize=sizeof hdr;hdr.biWidth=width;hdr.biHeight=-height;
+   hdr.biPlanes=1;hdr.biBitCount=32;hdr.biCompression=BI_RGB;
+   SetDIBitsToDevice(dc,0,0,width,height,0,0,0,height,pixels.data(),&bi,DIB_RGB_COLORS);
   }
   EndPaint(h,&ps);return 0;
  }
@@ -415,9 +488,10 @@ int WINAPI WinMain(HINSTANCE inst,HINSTANCE,LPSTR,int cmd){
  int w=min(1110,int(work.right-work.left-32)),h=min(920,int(work.bottom-work.top-24));
  wnd=CreateWindow(cls.lpszClassName,L"宝石消消乐",WS_OVERLAPPEDWINDOW,(work.left+work.right-w)/2,(work.top+work.bottom-h)/2,w,h,0,0,inst,0);
  if(!wnd)return 2;
- ShowWindow(wnd,cmd);SetTimer(wnd,1,25,NULL);MSG msg;
+ ShowWindow(wnd,cmd);SetTimer(wnd,1,15,NULL);MSG msg;
  while(GetMessage(&msg,NULL,0,0)>0){TranslateMessage(&msg);DispatchMessage(&msg);}
 #endif
+ releaseTiles();
  for(int i=0;i<2;i++){delete logos[i];if(streams[i])streams[i]->Release();}
  GdiplusShutdown(token);return result;
 }
