@@ -39,7 +39,10 @@ input[type=radio]{accent-color:#5ceedd}
 #play nav button{font-size:14px}
 #exitBtn{color:#ffb4b8}
 #play h1{font-size:26px}
-#grid{background:#09152ecc;border-radius:12px}
+#grid{background:#061027;border-radius:14px;padding:5px;box-shadow:0 0 0 1px #75cfff36,0 16px 35px #04091766}
+.jewel{display:block;width:100%;height:100%;background-size:96% 96%;background-repeat:no-repeat;background-position:center;filter:drop-shadow(0 3px 2px #020518aa);pointer-events:none}
+#grid button{background:linear-gradient(145deg,#24385c,#12213f);border-radius:18%;box-shadow:inset 0 1px 1px #a1dfff22}
+#grid button.on,#grid button:hover{background:#36547a;box-shadow:inset 0 0 0 2px #beffff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #scoresBox{width:min(82vw,500px);padding:20px}
 .scoreHeader,.scoreRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -106,7 +109,7 @@ input[type=radio]{accent-color:#5ceedd}
 <button id="exitBtn" onclick="leave()">终止</button></nav>
 
 <details><summary>特殊图形与加分规则</summary>按住宝石自由拖动，松开时检查落点。也可依次点击两格，再点选中格可取消。<br>撤销后可连续重做（最多保留最近 100 步），走出新的有效步或开始新局后重做记录清空。<br>同色宝石横竖三连或组成以下图形即可消除，图形可旋转。<br>2×2 实心小环 +20　·　3×3 空心大环 +80<br>L 形或 T 形由两条三连组成，共五颗，额外 +40。<br>每轮每颗得 10 × 轮次分。每个连通区域只加最高一项奖励，重叠格只消一次。大环中心须为异色，中心不随环消除。</details>
-</section><script src=game.js></script><script>
+</section><script src=jewels.js></script><script src=game.js></script><script>
 let g,busy=false,selected=null,drag=null
 function show(t,a=g.b.flat(),marks=[],s=g.score){
  selected=null
@@ -114,7 +117,7 @@ function show(t,a=g.b.flat(),marks=[],s=g.score){
  document.getElementById("undoBtn").disabled=!g.history.length
  document.getElementById("redoBtn").disabled=!g.future.length
  grid.replaceChildren()
- a.forEach((v,i)=>{let el=document.createElement('button');let item=document.createElement('span');el.append(item);item.textContent='◆●▲✦⬢■'[v];el.style.color=['#ff7894','#60e4de','#ffd067','#bc96ff','#90df78','#6cbaff'][v];el.title=(1+(i>>3))+' 行 '+(1+i%8)+' 列';if(marks.includes(i))el.className='on';grid.append(el)})
+ a.forEach((v,i)=>{let el=document.createElement('button');let item=document.createElement('span');el.append(item);item.className='jewel';item.style.backgroundImage=jewels[v].url;el.setAttribute('aria-label',jewels[v].name+' 第'+(1+(i>>3))+'行第'+(1+i%8)+'列');el.title=(1+(i>>3))+' 行 '+(1+i%8)+' 列';if(marks.includes(i))el.className='on';grid.append(el)})
  msg.textContent=t
 }
 function hint(){if(!drag&&!busy&&g.left&&g.score<g.goal){show('拖到另一个白框后松开，或依次点击两个白框',g.b.flat(),g.hint())}}
@@ -399,6 +402,7 @@ labels()
 })()
 
 </script>
+
 
 
 
