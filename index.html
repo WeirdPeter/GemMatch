@@ -9,22 +9,23 @@ button{background:#243557;border:none;border-radius:12px;color:white;font:bold 1
 #grid{overflow:hidden;touch-action:none;user-select:none}#grid button{cursor:grab}#grid.dragging button{cursor:grabbing}#grid span{display:block;position:relative;pointer-events:none}#grid button{min-width:0;min-height:0}
 details{margin:12px auto;color:#c3d6ee;font-size:14px;line-height:1.8}summary{cursor:pointer;color:#71e5d1}#msg{min-height:22px}
 </style>
-<h1>星砂矿场</h1><p>按住鼠标左键，把宝石拖到相邻格</p>
+<h1>星砂矿场</h1><p>拖动宝石后松开，或依次点击两颗相邻宝石</p>
 <div id=stats></div><div id=grid></div><div id=msg></div>
 <button onclick="start(Date.now()>>>0)">新局</button> <button onclick="hint()">提示</button> <button onclick="undo()">撤销</button>
 
-<details><summary>特殊图形与加分规则</summary>按住宝石向上下左右拖动，提前松开取消。<br>同色宝石横竖三连或组成以下图形即可消除，图形可旋转。<br>2×2 实心小环 +20　·　3×3 空心大环 +80<br>L 形或 T 形由两条三连组成，共五颗，额外 +40。<br>每轮每颗得 10 × 轮次分。每个连通区域只加最高一项奖励，重叠格只消一次。大环中心须为异色，中心不随环消除。</details>
+<details><summary>特殊图形与加分规则</summary>按住宝石自由拖动，松开时检查落点。也可依次点击两格，再点选中格可取消。<br>同色宝石横竖三连或组成以下图形即可消除，图形可旋转。<br>2×2 实心小环 +20　·　3×3 空心大环 +80<br>L 形或 T 形由两条三连组成，共五颗，额外 +40。<br>每轮每颗得 10 × 轮次分。每个连通区域只加最高一项奖励，重叠格只消一次。大环中心须为异色，中心不随环消除。</details>
 <script src=game.js></script><script>
-let g,busy=false
+let g,busy=false,selected=null,drag=null
 function show(t,a=g.b.flat(),marks=[],s=g.score){
+ selected=null
  stats.innerHTML='得分　<b>'+s+' / 1000</b>　　 剩余　<b>'+g.left+' 步</b>'
  grid.replaceChildren()
  a.forEach((v,i)=>{let el=document.createElement('button');let item=document.createElement('span');el.append(item);item.textContent='◆●▲✦⬢■'[v];el.style.color=['#ff7894','#60e4de','#ffd067','#bc96ff','#90df78','#6cbaff'][v];el.title=(1+(i>>3))+' 行 '+(1+i%8)+' 列';if(marks.includes(i))el.className='on';grid.append(el)})
  msg.textContent=t
 }
-function start(seed){if(!busy){g=new Game(seed);show('目标是在 20 步内获得 1000 分')}}
-function hint(){if(!busy&&g.left&&g.score<1000){show('按住一个白框内的宝石，拖到另一个白框',g.b.flat(),g.hint())}}
-function undo(){if(!busy){let n=g.history.length;g.undo();show(n?'已还原上一步':'暂无可撤销操作')}}
+function start(seed){if(!drag&&!busy){g=new Game(seed);show('目标是在 20 步内获得 1000 分')}}
+function hint(){if(!drag&&!busy&&g.left&&g.score<1000){show('拖到另一个白框后松开，或依次点击两个白框',g.b.flat(),g.hint())}}
+function undo(){if(!drag&&!busy){let n=g.history.length;g.undo();show(n?'已还原上一步':'暂无可撤销操作')}}
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const gem=i=>grid.children[i].firstChild
 function slide(a,b,back=false){
@@ -51,51 +52,100 @@ async function drop(x){
  await Promise.all(jobs)
 }
 
-// 捕获同一根指针，每次按下最多触发一次交换。
-let drag=null
-function endDrag(){
- if(!drag)return
- const id=drag.id
- drag=null
- grid.classList.remove('dragging')
- if(grid.hasPointerCapture(id))grid.releasePointerCapture(id)
+// 区分点选与拖动。浮层不参与命中检测，原棋盘在松开前保持不变。
+const indexOfCell=el=>Array.prototype.indexOf.call(grid.children,el)
+const adjacent=(a,b)=>b>=0&&Math.abs(a%8-b%8)+Math.abs((a>>3)-(b>>3))===1
+function highlight(...ids){
+ Array.from(grid.children).forEach((el,i)=>el.classList.toggle('on',ids.includes(i)))
 }
-function cancelDrag(){
- if(!drag)return
- endDrag()
- show('按住宝石拖到上下左右相邻格')
+function tap(i){
+ const j=selected
+ if(j===i)return show('已取消选择')
+ if(j!==null&&adjacent(j,i))return pick(j,i)
+ selected=i
+ highlight(i)
+ msg.textContent='点击相邻宝石交换，再点选中格取消'
 }
 grid.addEventListener('pointerdown',e=>{
  const target=e.target.closest('button')
  if(!target||busy||drag||!e.isPrimary||e.button!==0||!g.left||g.score>=1000)return
  e.preventDefault()
- const j=Array.prototype.indexOf.call(grid.children,target)
- drag={id:e.pointerId,j}
+ const j=indexOfCell(target)
+ drag={id:e.pointerId,j,x:e.clientX,y:e.clientY,rect:gem(j).getBoundingClientRect()}
  grid.setPointerCapture(e.pointerId)
- grid.classList.add('dragging')
- for(const btn of grid.children)btn.classList.toggle('on',btn===target)
- msg.textContent='保持按住，拖到相邻格'
 })
-grid.addEventListener('pointermove',e=>{
- if(!drag||drag.id!==e.pointerId)return
- if(!(e.buttons&1))return cancelDrag()
- const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('button')
- const i=Array.prototype.indexOf.call(grid.children,target), j=drag.j
- if(i<0||Math.abs(i%8-j%8)+Math.abs((i>>3)-(j>>3))!==1)return
- endDrag()
- pick(j,i)
-})
-for(const type of ['pointerup','pointercancel','lostpointercapture']){
- grid.addEventListener(type,e=>{if(drag?.id===e.pointerId)cancelDrag()})
+function follow(e){
+ const d=drag,dx=e.clientX-d.x,dy=e.clientY-d.y
+ if(!d.ghost){
+  if(Math.hypot(dx,dy)<5)return
+  selected=null
+  const origin=gem(d.j),style=getComputedStyle(origin)
+  d.ghost=origin.cloneNode(true)
+  Object.assign(d.ghost.style,{position:'fixed',top:d.rect.top+'px',left:d.rect.left+'px',
+   width:d.rect.width+'px',height:d.rect.height+'px',pointerEvents:'none',zIndex:999,
+   color:style.color,font:style.font,lineHeight:style.lineHeight,textAlign:'center',
+   textShadow:'0 5px 10px #080d25',filter:'brightness(1.2)'})
+  document.body.append(d.ghost)
+  origin.style.visibility='hidden'
+  grid.classList.add('dragging')
+  msg.textContent='松开鼠标确认落点'
+ }
+ d.ghost.style.transform='translate('+dx+'px,'+dy+'px)'
+ d.i=indexOfCell(document.elementFromPoint(e.clientX,e.clientY)?.closest('button'))
+ highlight(d.j,adjacent(d.j,d.i)?d.i:-1)
 }
-window.addEventListener('blur',cancelDrag)
-async function pick(j,i){
+function fly(d,to){
+ const r=gem(to).getBoundingClientRect()
+ return d.ghost.animate([{transform:d.ghost.style.transform},{transform:'translate('+(r.left-d.rect.left)+'px,'+(r.top-d.rect.top)+'px)'}],{duration:270,easing:'ease-out',fill:'forwards'}).finished
+}
+async function release(cancel=false){
+ const d=drag
+ if(!d)return
+ drag=null
+ if(grid.hasPointerCapture(d.id))grid.releasePointerCapture(d.id)
+ grid.classList.remove('dragging')
+ if(!d.ghost)return cancel?show('已取消'):tap(d.j)
+ if(!cancel&&adjacent(d.j,d.i))return pick(d.j,d.i,d)
  busy=true
  try{
- show('交换中',g.b.flat(),[i,j])
+  await fly(d,d.j)
+  show(cancel||d.i===d.j?'已取消拖动':'只能交换上下左右相邻的宝石')
+ }finally{d.ghost.remove();busy=false}
+}
+grid.addEventListener('pointermove',e=>{
+ if(drag?.id!==e.pointerId)return
+ if(!(e.buttons&1))return release(true)
+ follow(e)
+})
+grid.addEventListener('pointerup',e=>{
+ if(drag?.id!==e.pointerId)return
+ follow(e)
+ release()
+})
+for(const type of ['pointercancel','lostpointercapture']){
+ grid.addEventListener(type,e=>{if(drag?.id===e.pointerId)release(true)})
+}
+window.addEventListener('blur',()=>release(true))
+async function pick(j,i,d=null){
+ busy=true
+ selected=null
+ try{
  const prev=g.b.flat()
- await Promise.all([slide(i,j),slide(j,i)])
+ if(!d){
+  show('交换中',prev,[i,j])
+  await Promise.all([slide(i,j),slide(j,i)])
+ }
  const f=g.move(j,i)
+ if(d){
+  if(!f.length){
+   msg.textContent='没有匹配，返回原位'
+   await fly(d,j)
+   return show('交换无效，未扣步数')
+  }
+  msg.textContent='交换中'
+  await Promise.all([fly(d,i),slide(i,j)])
+  d.ghost.remove()
+ }
  if(!f.length){
  ;[prev[i],prev[j]]=[prev[j],prev[i]]
  show('没有匹配，交换回原位',prev,[i,j])
@@ -112,7 +162,7 @@ async function pick(j,i){
  await drop(x)
  }
  show((g.score>=1000?'达成目标！':!g.left?'步数用尽，可撤销或开始新局':f.length+' 轮共得 '+f.reduce((a,x)=>a+x.points,0)+' 分')+(awards.length?' · '+awards.join('、'):''))
- }finally{busy=false}
+ }finally{d?.ghost.remove();busy=false}
 }
 start(2)
 </script>
