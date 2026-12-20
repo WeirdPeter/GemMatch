@@ -6,3 +6,5 @@ PASS 100 seeds x 4 edge moves
 PASS rings, L and T in four orientations
 PASS small ring exchange and bonus
 PASS multiple undo/redo, invalid move and new branch
+PASS custom goal, step limit and game end
+PASS endless play beyond 1000 points at all three rates

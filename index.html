@@ -10,28 +10,106 @@ button{background:#243557;border:none;border-radius:12px;color:white;font:bold 1
 details{margin:12px auto;color:#c3d6ee;font-size:14px;line-height:1.8}summary{cursor:pointer;color:#71e5d1}#msg{min-height:22px}
 button:disabled{opacity:.45;cursor:default;box-shadow:none}
 </style>
+<style>
+body{background:radial-gradient(ellipse at 50% 27%,#183964,transparent 46%),radial-gradient(ellipse at 80% 80%,#271857,transparent 58%),#050b20;background-attachment:fixed}
+#stars{position:fixed;inset:0;pointer-events:none;z-index:-1}
+#home{min-height:100svh;display:flex;align-items:center;justify-content:center;flex-direction:column;width:min(90vw,400px);position:relative;left:50%;transform:translateX(-50%)}
+[hidden]{display:none!important}
+#home h1{font-size:clamp(38px,7vh,68px);letter-spacing:.14em;padding:0 0 0 .14em;text-shadow:0 0 28px #55dfff75}
+#home small{color:#92ecff;font:600 12px monospace;letter-spacing:.42em;margin:10px 0 4vh}
+#home button,dialog button{width:100%;padding:15px 20px;margin:6px 0;border:1px solid #96cfff48;background:#1c3157db;display:flex;justify-content:space-between;align-items:center;transition:.2s}
+#home button:hover,dialog button:hover{transform:translateY(-2px);border-color:#73fff1}
+#home .primary,dialog .primary{color:#06203b;background:linear-gradient(105deg,#87ffe3,#72d4ff);box-shadow:0 6px 30px #54e6ff33;justify-content:center;font-size:19px;letter-spacing:4px}
+#home b{font-size:14px;font-weight:400}
+#crystal{width:min(85vw,38vh,340px);filter:drop-shadow(0 0 24px #49e9ff88);animation:arrive 1.25s both,hovering 4s 1.25s ease-in-out infinite}
+#home h1,#home small,#home button{animation:rise .65s .65s backwards}
+#home button{animation-delay:.95s}
+@keyframes arrive{0%{opacity:0;transform:scale(.04) rotate(-120deg)}65%{opacity:1;transform:scale(1.22) rotate(8deg);filter:drop-shadow(0 0 42px cyan) brightness(1.7)}}
+@keyframes hovering{50%{transform:translateY(-10px)}}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+dialog{color:white;background:linear-gradient(150deg,#1b3459,#111932);border:1px solid #91ddfb55;border-radius:24px;width:min(78vw,360px);padding:24px;box-shadow:0 24px 100px #0009;text-align:left}
+dialog::backdrop{background:#03091dcc;backdrop-filter:blur(6px)}
+dialog h2{margin:0 0 18px}dialog p{line-height:1.7;font-size:14px}
+dialog label{display:block;padding:10px 0}
+input[type=number]{float:right;width:42%;padding:6px 10px;border-radius:7px;border:1px solid #6799bb;background:#0b1c37;color:white;font-size:16px}
+input[type=radio]{accent-color:#5ceedd}
+#oddsBox [aria-pressed=true]{border-color:#68ffe0;color:#68ffe0;background:#154458}
+#play nav{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+#play nav button{font-size:14px}
+#exitBtn{color:#ffb4b8}
+#play h1{font-size:26px}
+#grid{background:#09152ecc;border-radius:12px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<canvas id="stars"></canvas>
+<section id="home">
+<svg id="crystal" viewBox="0 0 320 222" aria-hidden="true">
+<defs>
+<linearGradient id="a" x2="0.8" y2="1"><stop stop-color="#e7ffff"/><stop offset=".48" stop-color="#39ffeb"/><stop offset="1" stop-color="#3981ff"/></linearGradient>
+<linearGradient id="v" x2=".2" y2="1"><stop stop-color="#95ebff"/><stop offset=".55" stop-color="#5275fc"/><stop offset="1" stop-color="#c47aff"/></linearGradient>
+<path id="spark" d="M0 -13 Q1 -1 10 0 Q1 1 0 13 Q-1 1 -10 0 Q-1 -1 0 -13" fill="white"/>
+</defs>
+<g fill="none" stroke="#82eaff" opacity=".48"><ellipse cx="160" cy="113" rx="148" ry="39" transform="rotate(-18 160 113)"/><circle cx="160" cy="111" r="101" stroke-dasharray="2 9"/></g>
+<g stroke="#e6ffffaa" stroke-width="1.1" stroke-linejoin="round">
+<path fill="url(#v)" d="M160 9 226 66 232 133 160 211 88 133 94 66Z"/>
+<path fill="url(#a)" d="M160 9 94 66 131 79 188 79Z"/>
+<path fill="#adfff9" d="M160 9 131 79 94 66Z"/>
+<path fill="#54bfff" d="M160 9 226 66 188 79Z"/>
+<path fill="url(#a)" d="M131 79 188 79 201 139 160 211 119 139Z"/>
+<path fill="#1478cb" d="M94 66 131 79 119 139 88 133Z"/>
+<path fill="#254baf" d="M226 66 188 79 201 139 232 133Z"/>
+<path fill="url(#v)" d="M119 139 201 139 160 211Z"/>
+<path fill="#ffffff40" d="M131 79 201 139 119 139Z"/>
+</g>
+<path fill="none" stroke="#cfffff" d="M19 159 Q65 200 252 109" opacity=".7"/>
+<use href="#spark" x="130" y="79"/><use href="#spark" x="246" y="40"/><use href="#spark" x="67" y="135"/>
+</svg>
+<h1>星砂矿场</h1><small>STARDUST MINE</small>
+<button class="primary" onclick="begin()">开始游戏</button>
+<button onclick="openMode()">模式选择 <b id="modeText"></b></button>
+<button onclick="openOdds()">图形概率 <b class="rateText"></b></button>
+<p id="lastGame"></p></section>
+<dialog id="modeBox"><form id="settings">
+<h2>模式选择</h2>
+<label><input name="kind" type="radio" value="level" checked> 关卡模式</label>
+<div id="limits"><label>可用步数 <input id="steps" type="number" min="1" max="9999" required></label>
+<label>目标分数 <input id="goal" type="number" min="1" max="99999999" required></label></div>
+<label><input name="kind" type="radio" value="free"> 无尽模式</label>
+<p>无尽模式不限步数和分数，点击「终止」结算。</p>
+<button class="primary">保存设置</button><button type="button" onclick="modeBox.close()">取消</button>
+</form></dialog>
+<dialog id="oddsBox"><h2>特殊图形概率</h2>
+<p>控制补位时形成环形、L 形和 T 形的机会。切换后从下一步生效，不改变当前棋盘和分数。</p>
+<button onclick="setRate(0)">低 <b>自然补位</b></button>
+<button onclick="setRate(1)">中 <b>轻度提高</b></button>
+<button onclick="setRate(2)">高 <b>更易连成特殊图形</b></button>
+<button onclick="oddsBox.close()">返回</button></dialog>
+<dialog id="leaveBox"><h2 id="leaveTitle"></h2><p id="result"></p>
+<button class="primary" onclick="finishGame()">确认结束并返回主菜单</button><button onclick="leaveBox.close()">继续游戏</button></dialog>
+<section id="play" hidden>
 <h1>星砂矿场</h1><p>拖动宝石后松开，或依次点击两颗相邻宝石</p>
 <div id=stats></div><div id=grid></div><div id=msg></div>
-<button onclick="start(Date.now()>>>0)">新局</button> <button onclick="hint()">提示</button> <button id="undoBtn" onclick="undo()">撤销</button> <button id="redoBtn" onclick="redo()">重做</button>
+<nav><button id="newBtn" onclick="start(Date.now()>>>0)">新局</button> <button onclick="hint()">提示</button> <button id="undoBtn" onclick="undo()">撤销</button> <button id="redoBtn" onclick="redo()">重做</button>
+<button onclick="openOdds()">概率 · <span class="rateText"></span></button>
+<button id="exitBtn" onclick="leave()">终止</button></nav>
 
-<details><summary>特殊图形与加分规则</summary>按住宝石自由拖动，松开时检查落点。也可依次点击两格，再点选中格可取消。<br>撤销后可连续重做，走出新的有效步或开始新局后重做记录清空。<br>同色宝石横竖三连或组成以下图形即可消除，图形可旋转。<br>2×2 实心小环 +20　·　3×3 空心大环 +80<br>L 形或 T 形由两条三连组成，共五颗，额外 +40。<br>每轮每颗得 10 × 轮次分。每个连通区域只加最高一项奖励，重叠格只消一次。大环中心须为异色，中心不随环消除。</details>
-<script src=game.js></script><script>
+<details><summary>特殊图形与加分规则</summary>按住宝石自由拖动，松开时检查落点。也可依次点击两格，再点选中格可取消。<br>撤销后可连续重做（最多保留最近 100 步），走出新的有效步或开始新局后重做记录清空。<br>同色宝石横竖三连或组成以下图形即可消除，图形可旋转。<br>2×2 实心小环 +20　·　3×3 空心大环 +80<br>L 形或 T 形由两条三连组成，共五颗，额外 +40。<br>每轮每颗得 10 × 轮次分。每个连通区域只加最高一项奖励，重叠格只消一次。大环中心须为异色，中心不随环消除。</details>
+</section><script src=game.js></script><script>
 let g,busy=false,selected=null,drag=null
 function show(t,a=g.b.flat(),marks=[],s=g.score){
  selected=null
- stats.innerHTML='得分　<b>'+s+' / 1000</b>　　 剩余　<b>'+g.left+' 步</b>'
+ stats.innerHTML=g.free?'无尽模式　<b>'+s+' 分</b>　已走 '+g.turns+' 步':'得分　<b>'+s+' / '+g.goal+'</b>　　 剩余　<b>'+g.left+' 步</b>'
  document.getElementById("undoBtn").disabled=!g.history.length
  document.getElementById("redoBtn").disabled=!g.future.length
  grid.replaceChildren()
  a.forEach((v,i)=>{let el=document.createElement('button');let item=document.createElement('span');el.append(item);item.textContent='◆●▲✦⬢■'[v];el.style.color=['#ff7894','#60e4de','#ffd067','#bc96ff','#90df78','#6cbaff'][v];el.title=(1+(i>>3))+' 行 '+(1+i%8)+' 列';if(marks.includes(i))el.className='on';grid.append(el)})
  msg.textContent=t
 }
-function start(seed){if(!drag&&!busy){g=new Game(seed);show('目标是在 20 步内获得 1000 分')}}
-function hint(){if(!drag&&!busy&&g.left&&g.score<1000){show('拖到另一个白框后松开，或依次点击两个白框',g.b.flat(),g.hint())}}
+function hint(){if(!drag&&!busy&&g.left&&g.score<g.goal){show('拖到另一个白框后松开，或依次点击两个白框',g.b.flat(),g.hint())}}
 function undo(){if(!drag&&!busy){let n=g.history.length;g.undo();show(n?'已还原上一步':'暂无可撤销操作')}}
 function redo(){
  if(drag||busy||!g.redo())return
- show(g.score>=1000?"已重做，达成目标！":!g.left?"已重做，步数用尽":"已重做上一步")
+ show(g.score>=g.goal?"已重做，达成目标！":!g.left?"已重做，步数用尽":"已重做上一步")
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 const gem=i=>grid.children[i].firstChild
@@ -75,7 +153,7 @@ function tap(i){
 }
 grid.addEventListener('pointerdown',e=>{
  const target=e.target.closest('button')
- if(!target||busy||drag||!e.isPrimary||e.button!==0||!g.left||g.score>=1000)return
+ if(!target||busy||drag||!e.isPrimary||e.button!==0||!g.left||g.score>=g.goal)return
  e.preventDefault()
  const j=indexOfCell(target)
  drag={id:e.pointerId,j,x:e.clientX,y:e.clientY,rect:gem(j).getBoundingClientRect()}
@@ -117,7 +195,7 @@ async function release(cancel=false){
  try{
   await fly(d,d.j)
   show(cancel||d.i===d.j?'已取消拖动':'只能交换上下左右相邻的宝石')
- }finally{d.ghost.remove();busy=false}
+ }finally{d.ghost.remove();busy=false;if(pendingEnd){pendingEnd=false;finishGame()}}
 }
 grid.addEventListener('pointermove',e=>{
  if(drag?.id!==e.pointerId)return
@@ -168,10 +246,93 @@ async function pick(j,i,d=null){
  await Promise.all(x.q.map(a=>gem(a).animate([{transform:'scale(1)'},{transform:'scale(1.28)',filter:'brightness(1.8)',offset:.35},{transform:'scale(0)',opacity:0}],{duration:330,fill:'forwards'}).finished))
  await drop(x)
  }
- show((g.score>=1000?'达成目标！':!g.left?'步数用尽，可撤销或开始新局':f.length+' 轮共得 '+f.reduce((a,x)=>a+x.points,0)+' 分')+(awards.length?' · '+awards.join('、'):''))
- }finally{d?.ghost.remove();busy=false}
+ show((g.score>=g.goal?'达成目标！':!g.left?'步数用尽，可撤销或开始新局':f.length+' 轮共得 '+f.reduce((a,x)=>a+x.points,0)+' 分')+(awards.length?' · '+awards.join('、'):''))
+ }finally{d?.ghost.remove();busy=false;if(pendingEnd){pendingEnd=false;finishGame()}}
 }
-start(2)
+const byId=id=>document.getElementById(id)
+const config={free:false,steps:20,goal:1000,rate:1}
+const rates=[0,8,55],names=['低','中','高']
+function labels(){
+ byId('modeText').textContent=config.free?'无尽模式':'关卡 · '+config.steps+' 步 / '+config.goal+' 分'
+ document.querySelectorAll('.rateText').forEach(el=>el.textContent=names[config.rate])
+}
+function openMode(){
+ settings.elements.kind.value=config.free?'free':'level'
+ steps.value=config.steps;goal.value=config.goal
+ toggleLimits();modeBox.showModal()
+}
+function toggleLimits(){
+ const free=settings.elements.kind.value==='free'
+ limits.hidden=steps.disabled=goal.disabled=free
+}
+settings.onchange=toggleLimits
+settings.onsubmit=e=>{
+ e.preventDefault()
+ config.free=settings.elements.kind.value==='free'
+ if(!config.free){config.steps=steps.valueAsNumber;config.goal=goal.valueAsNumber}
+ labels();modeBox.close()
+}
+function openOdds(){
+ if(drag)return
+ oddsBox.querySelectorAll('button').forEach((b,i)=>{if(i<3)b.setAttribute('aria-pressed',String(i===config.rate))})
+ oddsBox.showModal()
+}
+function setRate(i){
+ config.rate=i
+ if(g)g.rate=rates[i]
+ labels();oddsBox.close()
+}
+let first=true
+function begin(){
+ byId('home').hidden=true;play.hidden=false
+ start(first?2:Date.now()>>>0);first=false
+ window.scrollTo(0,0)
+}
+function start(seed){
+ if(drag||busy)return
+ g=new Game(seed,config)
+ g.rate=rates[config.rate]
+ exitBtn.textContent=g.free?'终止':'返回菜单'
+ byId('newBtn').hidden=g.free
+ show(g.free?'无尽模式 · 随时终止结算':'目标是在 '+g.left+' 步内获得 '+g.goal+' 分')
+}
+function leave(){
+ if(drag)return
+ leaveTitle.textContent=g.free?'终止无尽模式？':'结束本局？'
+ result.textContent='本局得分 '+g.score+' 分，已走 '+g.turns+' 步。确认后本局将结束。'
+ leaveBox.showModal()
+}
+function finishGame(){
+ if(busy){result.textContent='正在结算本次消除，结束后会自动返回。';pendingEnd=true;return}
+ leaveBox.close();play.hidden=true;byId('home').hidden=false
+ byId('lastGame').textContent='上局 · '+(g.free?'无尽':'关卡')+'　'+g.score+' 分　'+g.turns+' 步'
+ g=null;selected=null;window.scrollTo(0,0)
+}
+let pendingEnd=false
+labels()
+// 开场星轨从中心向外加速展开，进入游戏后停止绘制。
+;(()=>{
+ const canvas=byId('stars'),ctx=canvas.getContext('2d'),t0=performance.now()
+ const stars=Array.from({length:290},()=>[Math.random()*6.283,Math.random(),Math.random()*1.6+.3])
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+ function paint(now){
+ const w=innerWidth,h=innerHeight,t=still?3:Math.max(0,(now-t0)/1000)
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ ctx.clearRect(0,0,w,h)
+ const burst=Math.sin(Math.PI*Math.min(1,t/1.45))**3
+ for(const [a,r,s] of stars){
+ const d=((r+Math.min(t,1.45)**2*.36*s)%1)*Math.hypot(w,h)*.72
+ const x=Math.cos(a),y=Math.sin(a),l=1+burst*d*.34
+ ctx.strokeStyle=s>1.45?'#89fff7':'#c3c8ff'
+ ctx.globalAlpha=Math.min(.92,.28+s*.17+burst*.35)
+ ctx.lineWidth=s
+ ctx.beginPath();ctx.moveTo(w/2+x*d,h*.33+y*d);ctx.lineTo(w/2+x*(d+l),h*.33+y*(d+l));ctx.stroke()
+ }
+ if(t<1.5)requestAnimationFrame(paint)
+ }
+ requestAnimationFrame(paint);window.addEventListener('resize',()=>paint(performance.now()+2000))
+})()
+
 </script>
 
 

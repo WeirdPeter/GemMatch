@@ -1,6 +1,8 @@
 class Game {
- constructor(seed=42){
-  this.seed=seed;this.history=[];this.future=[];this.score=0;this.left=20;this.log=[];this.resetBoard()
+ constructor(seed=42,config={}){
+  this.free=!!config.free;this.goal=this.free?Infinity:(config.goal??1000)
+  this.rate=8;this.turns=0
+  this.seed=seed;this.history=[];this.future=[];this.score=0;this.left=this.free?Infinity:(config.steps??20);this.log=[];this.resetBoard()
  }
  draw(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed%6}
  resetBoard(){
@@ -78,8 +80,8 @@ class Game {
   this.b[w--][c]=this.draw()
  }
  }
- // 约 8% 的补位轮次尝试用一颗新宝石补全图形。复用种子，保证撤销后可复现。
- if((this.seed>>>16)%100>=8||this.special().length)return
+ // 按概率档位选取部分 的补位轮次尝试用一颗新宝石补全图形。复用种子，保证撤销后可复现。
+ if((this.seed>>>16)%100>=this.rate||this.special().length)return
  for(const a of fresh.slice(0,5)){
   const original=this.get(a)
   for(let k=1;k<6;k++){
@@ -90,7 +92,7 @@ class Game {
  }
  }
  snapshot(){
-  return {b:structuredClone(this.b),score:this.score,left:this.left,seed:this.seed,log:this.log.slice()}
+  return {turns:this.turns,b:structuredClone(this.b),score:this.score,left:this.left,seed:this.seed,log:this.log.slice()}
  }
  // 撤销和重做沿相反方向转移快照，避免重新计算补位。
  restore(from,to){
@@ -102,18 +104,20 @@ class Game {
  undo(){return this.restore(this.history,this.future)}
  redo(){return this.restore(this.future,this.history)}
  move(i,j){
- if(!this.left||this.score>=1000||![i,j].every(x=>Number.isInteger(x)&&x>=0&&x<64)||Math.abs((i>>3)-(j>>3))+Math.abs(i%8-j%8)!=1)return []
+ if(!this.left||this.score>=this.goal||![i,j].every(x=>Number.isInteger(x)&&x>=0&&x<64)||Math.abs((i>>3)-(j>>3))+Math.abs(i%8-j%8)!=1)return []
  let old=this.snapshot()
  this.swap(i,j)
  let groups=this.special(),q=this.scan(groups)
  if(!q.length){this.swap(i,j);return []}
- this.future.length=0;this.history.push(old);this.left--
+ this.future.length=0;this.history.push(old);this.turns++
+ if(!this.free)this.left--
+ if(this.history.length>100)this.history.shift()
  let frames=[]
  while(q.length){
  let k=frames.length+1,bonus=groups.reduce((s,x)=>s+x.bonus,0),points=k*q.length*10+bonus
  this.score+=points
  frames.push({board:this.b.flat(),q,points,groups,bonus,score:this.score})
- this.log.push([i,j,k,q.length,points])
+ this.log.push([i,j,k,q.length,points]);if(this.log.length>200)this.log.shift()
  // 队首下标向后推进，清空整批后才允许下落
  for(let h=0;h<q.length;h++)this.put(q[h],null)
  this.fall();frames.at(-1).after=this.b.flat();groups=this.special();q=this.scan(groups)

@@ -54,3 +54,15 @@ for(let i=0;i<64&&!branch;i++)for(let j of [i+1,i+8]){
 }
 assert(branch&&!g.redo())
 console.log('PASS multiple undo/redo, invalid move and new branch')
+g=new G(2,{steps:1,goal:100})
+g.move(11,12)
+assert.equal(g.left,0);assert.equal(g.score,300);assert(!g.move(...g.hint()).length)
+assert(g.undo()&&g.redo())
+console.log('PASS custom goal, step limit and game end')
+for(let rate of [0,8,55]){
+ g=new G(2,{free:true});g.rate=rate
+ for(let t=0;t<125;t++)assert(g.move(...g.hint()).length)
+ assert(g.score>1000&&g.turns===125&&g.left===Infinity&&g.history.length===100)
+ assert(g.undo()&&g.redo())
+}
+console.log('PASS endless play beyond 1000 points at all three rates')
