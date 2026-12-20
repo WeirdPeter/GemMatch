@@ -1,0 +1,5 @@
+PASS rollback and invalid coordinates
+PASS 4 waves, 300 points, 19 moves left
+PASS undo and replay
+PASS cross: 5 unique cells
+PASS 100 seeds x 4 edge moves
